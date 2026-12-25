@@ -3,7 +3,10 @@ from pathlib import Path
 import pytest
 import streamlit as st
 from alembic import command
+from sqlalchemy.orm import Session
 from streamlit.testing.v1 import AppTest
+
+from tests.dados import popular
 
 APP = Path(__file__).parent.parent / "streamlit_app.py"
 
@@ -72,9 +75,34 @@ def test_exclui_nota_pela_tela(engine):
     app.selectbox[0].select("supermercado").run(timeout=30)
     app.button[0].click().run(timeout=30)
 
-    app.selectbox[0].select_index(0).run(timeout=30)
-    assert "54,94" in app.warning[0].value
+    seletor = next(s for s in app.selectbox if s.label == "Excluir uma nota")
+    seletor.select_index(0).run(timeout=30)
+    assert any("54,94, será excluída" in a.value for a in app.warning)
     excluir = next(b for b in app.button if b.label == "Excluir definitivamente")
     excluir.click().run(timeout=30)
     assert not app.exception
     assert "Notas salvas: 0" in app.caption[0].value
+
+
+def test_compara_dois_meses_pela_tela(engine):
+    with Session(engine) as sessao:
+        popular(sessao)
+    app = abrir_app()
+
+    assert app.metric[0].value == "R\\$ 131,00"
+    assert app.metric[0].delta == "+56,00"
+    tabela = next(d.value for d in app.dataframe if "Efeito preço" in d.value)
+    total = tabela.set_index("Categoria").loc["Total"]
+    assert (total["Antes"], total["Depois"], total["Variação"]) == (75, 131, 56)
+    assert total["Variação"] == pytest.approx(
+        total["Efeito preço"] + total["Efeito quantidade"] + total["Entrou ou saiu"]
+    )
+
+
+def test_mostra_resumo_com_um_so_mes(engine):
+    with Session(engine) as sessao:
+        popular(sessao, meses=1)
+    app = abrir_app()
+
+    assert "Só há notas de 12/2025" in app.info[0].value
+    assert app.metric[0].value == "R\\$ 75,00"
