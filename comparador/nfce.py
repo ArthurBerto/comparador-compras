@@ -1,4 +1,4 @@
-"""Leitura do PDF da NFC-e de MG (página "Consulta Completa" do portal da SEF)."""
+"""Leitura da NFC-e de MG (página "Consulta Completa" do portal da SEF)."""
 
 import re
 from dataclasses import dataclass
@@ -7,6 +7,7 @@ from decimal import Decimal
 from io import BytesIO
 
 import pdfplumber
+from bs4 import BeautifulSoup
 from pdfplumber.utils.exceptions import PdfminerException
 
 COLUNAS_ITENS = [
@@ -55,13 +56,38 @@ def ler_pdf(conteudo: bytes) -> NotaLida:
             ]
     except PdfminerException as erro:
         raise NotaInvalida("O arquivo não é um PDF válido.") from erro
+    return _montar_nota(texto, tabelas)
 
+
+def ler_html(conteudo: bytes) -> NotaLida:
+    pagina = BeautifulSoup(conteudo, "html.parser")
+    # Em telas pequenas, tabelas do PrimeFaces repetem o título dentro da célula.
+    for oculto in pagina.select("script, style, .ui-column-title"):
+        oculto.decompose()
+
+    tabelas = []
+    for tabela in pagina.find_all("table"):
+        linhas = [
+            [
+                _limpar(celula.get_text(" "))
+                for celula in linha.find_all(["th", "td"], recursive=False)
+            ]
+            for linha in tabela.find_all("tr")
+            if linha.find_parent("table") is tabela  # ignora tabelas internas
+        ]
+        linhas = [linha for linha in linhas if linha]
+        if linhas:
+            tabelas.append(linhas)
+    return _montar_nota(pagina.get_text("\n"), tabelas)
+
+
+def _montar_nota(texto: str, tabelas: list) -> NotaLida:
     if "Chave de acesso" not in texto:
         raise NotaInvalida(
-            "Não reconheci uma NFC-e de MG neste PDF. Abra a Consulta Completa no "
+            "Não reconheci uma NFC-e de MG neste arquivo. Abra a Consulta Completa no "
             "Chrome e use Imprimir > Salvar como PDF. Fotos não funcionam."
         )
-    if "Situação atual: AUTORIZADA" not in texto:
+    if not re.search(r"Situação atual:\s*AUTORIZADA\b", texto):
         raise NotaInvalida("A nota não está com a situação AUTORIZADA.")
 
     chave = _ler_chave(texto)
@@ -101,11 +127,11 @@ def _valor(tabelas: list, primeira_coluna: str, coluna: str) -> str:
             valor = linhas[0][cabecalho.index(coluna)]
             if valor:
                 return valor
-    raise NotaInvalida(f"Não encontrei o campo {coluna} no PDF.")
+    raise NotaInvalida(f"Não encontrei o campo {coluna} no arquivo.")
 
 
 def _ler_chave(texto: str) -> str:
-    achado = re.search(r"Chave de acesso\s+([0-9A-Z./ -]+)", texto)
+    achado = re.search(r"Chave de acesso\s+([0-9A-Z./-]+)", texto)
     chave = re.sub(r"[^0-9A-Z]", "", achado[1]) if achado else ""
     if not chave_valida(chave):
         raise NotaInvalida("A chave de acesso da nota é inválida.")

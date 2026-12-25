@@ -1,4 +1,4 @@
-"""Testes do leitor com PDFs fictícios, gerados por tests/fixtures/gerar_pdfs.js."""
+"""Testes do leitor com notas fictícias, geradas por tests/fixtures/gerar_notas.js."""
 
 from datetime import date
 from decimal import Decimal
@@ -13,6 +13,7 @@ from comparador.nfce import (
     _ler_quantidade,
     _ler_reais,
     chave_valida,
+    ler_html,
     ler_pdf,
 )
 
@@ -102,3 +103,23 @@ def test_recusa_valor_em_formato_inesperado(texto):
 def test_recusa_quantidade_em_formato_inesperado(texto):
     with pytest.raises(NotaInvalida):
         _ler_quantidade(texto)
+
+
+def test_html_e_pdf_dao_o_mesmo_resultado():
+    html = (FIXTURES / "nota.html").read_bytes()
+    assert ler_html(html) == ler("nota.pdf")
+
+
+def test_html_ignora_titulo_repetido_e_tabela_externa():
+    html = (FIXTURES / "nota.html").read_text()
+    html = html.replace("<td>", '<td><span class="ui-column-title">Título</span>')
+    html = f"<table><tr><td>{html}</td></tr></table>"
+    assert ler_html(html.encode()) == ler("nota.pdf")
+
+
+def test_recusa_html_cancelado_ou_de_outra_pagina():
+    html = (FIXTURES / "nota.html").read_text()
+    with pytest.raises(NotaInvalida, match="AUTORIZADA"):
+        ler_html(html.replace("AUTORIZADA", "CANCELADA").encode())
+    with pytest.raises(NotaInvalida, match="Não reconheci"):
+        ler_html(b"<html><p>Outra pagina</p></html>")
