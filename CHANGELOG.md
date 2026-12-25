@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Base do novo site no Vercel, com chave de acesso, tema claro e escuro e teste de
+  velocidade. **Exige cadastrar `DATABASE_URL` e `CHAVE_DE_ACESSO` no Vercel.**
 - Importação da Consulta Completa salva em HTML.
 - Comparação entre dois meses, por item e categoria, separando o efeito do preço do
   efeito da quantidade.
