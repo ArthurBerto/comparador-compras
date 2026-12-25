@@ -1,6 +1,7 @@
 // Gera as notas FICTÍCIAS usadas nos testes, imitando a página do portal da SEF-MG.
-// Os PDFs ficam no Git; só rode de novo se o layout mudar:
-//   node tests/fixtures/gerar_pdfs.js   (exige Playwright com Chromium)
+// Os arquivos ficam no Git; só rode de novo se o layout mudar:
+//   node tests/fixtures/gerar_notas.js   (exige Playwright com Chromium)
+const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 
@@ -30,7 +31,7 @@ const pagina = ({ numero, itens, total, situacao = "AUTORIZADA" }) => `
   .painel { border: 1px solid #ddd; padding: 12px }
 </style>
 <h2>Consulta Completa - Ambiente de Produção</h2>
-${tabela(["Chave de acesso"], [[chave(numero)]])}
+${tabela(["Chave de acesso"], [[chave(numero) + "<!-- fictícia, gitleaks:allow -->"]])}
 <div class="painel">
   <h3>NFC-e</h3>
   ${tabela(["Modelo", "Série", "Número", "Data Emissão"], [["65", "1", numero, "15/01/2026 10:00:00"]])}
@@ -70,5 +71,7 @@ const notas = {
     await aba.setContent(pagina(nota));
     await aba.pdf({ path: path.join(__dirname, nome), format: "A4", margin: { top: "1cm", bottom: "1cm", left: "1cm", right: "1cm" } });
   }
+  const html = `<!DOCTYPE html>\n<meta charset="utf-8">${pagina(notas["nota.pdf"])}\n`;
+  fs.writeFileSync(path.join(__dirname, "nota.html"), html);
   await navegador.close();
 })();

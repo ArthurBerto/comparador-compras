@@ -3,9 +3,11 @@ from pathlib import Path
 import pytest
 import streamlit as st
 from alembic import command
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from streamlit.testing.v1 import AppTest
 
+from comparador.modelos import Nota
 from tests.dados import popular
 
 APP = Path(__file__).parent.parent / "streamlit_app.py"
@@ -106,3 +108,15 @@ def test_mostra_resumo_com_um_so_mes(engine):
 
     assert "Só há notas de 12/2025" in app.info[0].value
     assert app.metric[0].value == "R\\$ 75,00"
+
+
+def test_importa_html_e_registra_a_origem(engine):
+    html = (Path(__file__).parent / "fixtures" / "nota.html").read_bytes()
+    app = abrir_app()
+    app.file_uploader[0].upload("nota.html", html, "text/html").run(timeout=30)
+    app.selectbox[0].select("supermercado").run(timeout=30)
+    app.button[0].click().run(timeout=30)
+
+    assert not app.exception
+    with Session(engine) as sessao:
+        assert sessao.scalars(select(Nota.origem)).all() == ["html"]

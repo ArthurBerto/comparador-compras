@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Importação da Consulta Completa salva em HTML.
 - Comparação entre dois meses, por item e categoria, separando o efeito do preço do
   efeito da quantidade.
 - Resumo do mês, com gasto e preço médio.
