@@ -1,0 +1,104 @@
+"""Testes do leitor com PDFs fictícios, gerados por tests/fixtures/gerar_pdfs.js."""
+
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from comparador.nfce import (
+    COLUNAS_ITENS,
+    NotaInvalida,
+    _ler_itens,
+    _ler_quantidade,
+    _ler_reais,
+    chave_valida,
+    ler_pdf,
+)
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def ler(nome):
+    return ler_pdf((FIXTURES / nome).read_bytes())
+
+
+def test_le_nota_completa():
+    nota = ler("nota.pdf")
+
+    assert chave_valida(nota.chave_acesso)
+    assert nota.cnpj == "0" * 14
+    assert nota.loja_nome == "MERCADO FICTICIO LTDA"
+    assert nota.data_emissao == date(2026, 1, 15)
+    assert nota.valor_total == Decimal("54.94")
+    assert [item.descricao for item in nota.itens] == [
+        "BANANA FICTICIA",
+        "ARROZ FICTICIO 5KG",
+    ]
+    banana = nota.itens[0]
+    assert banana.quantidade == Decimal("0.79")
+    assert banana.unidade == "KG"
+    assert banana.preco_unitario == Decimal("4.99")
+    assert banana.valor_total == Decimal("3.94")
+
+
+def test_nao_guarda_o_destinatario():
+    assert "PESSOA" not in repr(ler("nota.pdf"))
+
+
+def test_le_varias_paginas_descricao_quebrada_e_milhar():
+    nota = ler("nota_longa.pdf")
+
+    assert len(nota.itens) == 60
+    assert nota.itens[9].descricao == (
+        "PRODUTO FICTICIO COM DESCRICAO MUITO COMPRIDA QUE OCUPA MAIS DE UMA "
+        "LINHA NA TABELA IMPRESSA"
+    )
+    assert nota.itens[19].valor_total == Decimal("1234.50")
+    assert sum(item.valor_total for item in nota.itens) == Decimal("1382")
+    assert nota.valor_total == Decimal("1372")
+
+
+def test_recusa_nota_cancelada():
+    with pytest.raises(NotaInvalida, match="AUTORIZADA"):
+        ler("nota_cancelada.pdf")
+
+
+def test_recusa_arquivo_que_nao_e_pdf():
+    with pytest.raises(NotaInvalida, match="PDF válido"):
+        ler_pdf(b"isto nao e um pdf")
+
+
+def linha(numero):
+    return [numero, "PAO FICTICIO", "1.0000", "UN", "R$ 1,00", "R$ 1,00"]
+
+
+def test_junta_itens_de_paginas_sem_cabecalho_repetido():
+    itens = _ler_itens([[COLUNAS_ITENS, linha("1")], [linha("2"), linha("3")]])
+    assert len(itens) == 3
+
+
+def test_recusa_nota_com_item_perdido():
+    with pytest.raises(NotaInvalida, match="todos os itens"):
+        _ler_itens([[COLUNAS_ITENS, linha("1"), linha("3")]])
+
+
+def test_chave_com_digito_errado_ou_letras():
+    chave = ler("nota.pdf").chave_acesso
+    outro_digito = str((int(chave[-1]) + 1) % 10)
+    assert not chave_valida(chave[:-1] + outro_digito)
+
+    com_letras = chave[:6] + "AB" + chave[8:-1]
+    assert sum(chave_valida(com_letras + str(d)) for d in range(10)) == 1
+
+
+@pytest.mark.parametrize("texto", ["", "4,99", "R$ 4.99", "R$ 1.23,00", "R$ -1,00"])
+def test_recusa_valor_em_formato_inesperado(texto):
+    with pytest.raises(NotaInvalida):
+        _ler_reais(texto)
+
+
+@pytest.mark.parametrize("texto", ["", "1,5", "1.000,5", "KG"])
+def test_recusa_quantidade_em_formato_inesperado(texto):
+    with pytest.raises(NotaInvalida):
+        _ler_quantidade(texto)

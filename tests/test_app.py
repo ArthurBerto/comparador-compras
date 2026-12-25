@@ -38,4 +38,22 @@ def test_avisa_quando_faltam_as_tabelas(engine, alembic_config):
 
 
 def test_mostra_banco_conectado(engine):
-    assert "Notas salvas: 0" in abrir_app().success[0].value
+    assert "Notas salvas: 0" in abrir_app().caption[0].value
+
+
+def test_importa_revisa_e_recusa_repetida(engine):
+    pdf = (Path(__file__).parent / "fixtures" / "nota_longa.pdf").read_bytes()
+    app = abrir_app()
+    app.file_uploader[0].upload("nota.pdf", pdf, "application/pdf").run(timeout=30)
+    assert not app.exception
+    assert app.number_input[0].value == 10.0  # desconto sugerido
+    assert not app.warning
+    assert app.button[0].disabled  # falta escolher o tipo da loja
+
+    app.selectbox[0].select("supermercado").run(timeout=30)
+    app.button[0].click().run(timeout=30)
+    assert not app.exception
+    assert "60 itens" in app.success[0].value
+
+    app.file_uploader[0].upload("nota.pdf", pdf, "application/pdf").run(timeout=30)
+    assert "já foi salva" in app.warning[0].value
