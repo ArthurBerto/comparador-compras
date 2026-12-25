@@ -3,7 +3,7 @@
 Registra notas fiscais (NFC-e de Minas Gerais) e compara, mês a mês, preços e
 quantidades dos itens comprados.
 
-**Situação:** etapa 1 de 6. O app abre, mas ainda não importa notas.
+**Situação:** etapa 2 de 6. O banco está pronto, mas o app ainda não importa notas.
 
 ## Etapas
 
@@ -16,7 +16,7 @@ quantidades dos itens comprados.
 
 ## Tecnologias
 
-Python 3.13, Streamlit, PostgreSQL (Neon, a partir da etapa 2) e GitHub Actions.
+Python 3.13, Streamlit, PostgreSQL (Neon) e GitHub Actions.
 Os motivos estão em [docs/decisoes.md](docs/decisoes.md).
 
 ## Publicar no Streamlit Community Cloud
@@ -33,11 +33,28 @@ Nada precisa rodar no seu computador.
 
 Cada merge na `main` atualiza o app automaticamente.
 
+## Configurar o banco
+
+1. No [Neon](https://neon.com), crie um projeto e copie o endereço de conexão
+   (*Connection string*), com a opção *Connection pooling* desligada.
+2. **No GitHub** (para as migrações): *Settings > Secrets and variables > Actions >
+   New repository secret*. Nome `DATABASE_URL`, valor igual ao endereço, sem aspas.
+3. **No Streamlit** (para o app): *App settings > Secrets*, com aspas:
+
+   ```toml
+   DATABASE_URL = "cole o endereço aqui"
+   ```
+
+4. No GitHub, abra **Actions > Migrar banco > Run workflow** para criar as tabelas.
+5. Abra o app: ele deve mostrar "Banco conectado. Notas salvas: 0".
+
+Repita o passo 4 sempre que um Pull Request trouxer uma migração nova.
+
 ## Verificações automáticas
 
 Todo Pull Request passa pelo CI, visível na aba **Actions**:
 
-- **Lint e testes:** Ruff e pytest.
+- **Lint e testes:** Ruff e pytest, com um PostgreSQL descartável.
 - **Busca por segredos:** Gitleaks, com regras extras para CPF e chave de NFC-e.
 
 Os mesmos comandos, para quem quiser rodar em um Codespace:
@@ -46,6 +63,9 @@ Os mesmos comandos, para quem quiser rodar em um Codespace:
 pip install -r requirements-dev.txt
 ruff check . && ruff format --check . && pytest
 ```
+
+O pytest exige `TEST_DATABASE_URL`, o endereço de um PostgreSQL 15 ou mais novo.
+**Esse banco é apagado a cada execução: nunca use o endereço do Neon.**
 
 ## Segurança
 
