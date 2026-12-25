@@ -1,0 +1,19 @@
+# Segredos
+.env
+.streamlit/secrets.toml
+
+# Notas fiscais reais (nunca devem ir para o Git)
+/notas/
+*.pdf
+*.html
+*.htm
+*.xml
+# Exceção: notas fictícias usadas nos testes
+!tests/fixtures/**
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
