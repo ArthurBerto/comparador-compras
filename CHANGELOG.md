@@ -6,6 +6,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Comparação entre dois meses, por item e categoria, separando o efeito do preço do
+  efeito da quantidade.
+- Resumo do mês, com gasto e preço médio.
 - Padronização de produtos com categoria, unidade comparável e fator de conversão.
 - Reconhecimento automático de itens já padronizados ao importar uma nota.
 - Lista de notas salvas, com exclusão.

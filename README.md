@@ -3,8 +3,8 @@
 Registra notas fiscais (NFC-e de Minas Gerais) e compara, mês a mês, preços e
 quantidades dos itens comprados.
 
-**Situação:** etapa 4 de 6. O app importa notas em PDF e padroniza os produtos, mas
-ainda não compara meses.
+**Situação:** etapa 5 de 6. O app importa notas em PDF, padroniza os produtos e compara
+meses. Falta importar por URL e HTML.
 
 ## Etapas
 
@@ -43,6 +43,19 @@ categoria; na próxima nota, o item é reconhecido sozinho.
   de 900 ml, comparada em litros, tem fator 0,9.
 
 Errou? Escolha o item em **Corrigir uma padronização** e refaça.
+
+## Comparar meses
+
+Na aba **Comparar**, com notas de um só mês, o app mostra o gasto e o preço médio.
+Com dois meses ou mais, mostra a variação dividida em:
+
+- **Efeito preço:** variação do preço × quantidade média dos dois meses.
+- **Efeito quantidade:** variação da quantidade × preço médio dos dois meses.
+- **Entrou ou saiu:** o que foi comprado em só um dos meses, descontos e itens sem
+  padronizar.
+
+Exemplo: 2 kg a R$ 30 passam a 3 kg a R$ 33. O gasto sobe R$ 39,00: R$ 7,50 pelo
+preço e R$ 31,50 pela quantidade.
 
 ## Publicar no Streamlit Community Cloud
 

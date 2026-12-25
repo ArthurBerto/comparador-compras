@@ -102,3 +102,18 @@ O usuário sempre confere antes de salvar.
 
 O deploy é automático e a migração é manual, então o código pode chegar antes. O
 app compara as versões e avisa, em vez de falhar no meio do uso.
+
+## 19. Efeitos calculados pela média dos dois meses
+
+Usar só a quantidade antiga ou só a nova favoreceria um dos meses ou deixaria uma
+sobra sem explicação. Com a média, os efeitos somam exatamente a variação.
+
+## 20. Descontos fora do preço dos itens
+
+O desconto é da nota inteira e não se sabe a qual item pertence. Ele aparece em uma
+linha própria, para o total conferir com o que foi pago.
+**Custo:** o preço de um item em promoção pode parecer maior do que o pago.
+
+## 21. Testes com dois meses fictícios
+
+A comparação foi validada com dados fictícios, porque só havia notas reais de um mês.
