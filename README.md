@@ -3,8 +3,8 @@
 Registra notas fiscais (NFC-e de Minas Gerais) e compara, mês a mês, preços e
 quantidades dos itens comprados.
 
-**Situação:** etapa 5 de 6. O app importa notas em PDF, padroniza os produtos e compara
-meses. Falta importar por URL e HTML.
+**Situação:** MVP completo. O app importa notas em PDF ou HTML, padroniza os produtos
+e compara meses.
 
 ## Etapas
 
@@ -13,7 +13,7 @@ meses. Falta importar por URL e HTML.
 3. Importar PDF, revisar e salvar
 4. Apelidos, categorias e conversão de unidades
 5. Comparação mensal (efeito preço × efeito quantidade)
-6. Importar por URL do QR Code e HTML salvo
+6. Importar HTML salvo (a URL foi descartada: o portal exige captcha)
 
 ## Tecnologias
 
@@ -23,14 +23,18 @@ Os motivos estão em [docs/decisoes.md](docs/decisoes.md).
 ## Importar uma nota
 
 1. Abra a nota no portal da SEF-MG, na página **Consulta Completa**, usando o Chrome.
-2. Escolha **Imprimir > Salvar como PDF**.
-3. No app, envie o PDF, escolha o tipo da loja, corrija o que for preciso na tabela
+2. Escolha **Imprimir > Salvar como PDF**. Como alternativa, use `Ctrl+S` com o tipo
+   **Página da Web, completa** e envie só o arquivo `.html`.
+3. No app, envie o arquivo, escolha o tipo da loja, corrija o que for preciso na tabela
    e salve.
 
 O app avisa quando os valores não batem e recusa notas canceladas ou já salvas.
-O PDF não é armazenado, e o destinatário (nome e CPF) não é lido.
+O arquivo não é armazenado, e o destinatário (nome e CPF) não é lido.
 
-Para corrigir uma nota já salva, exclua-a na aba **Notas** e importe o PDF de novo.
+Para corrigir uma nota já salva, exclua-a na aba **Notas** e importe o arquivo de novo.
+
+O link do QR Code não pode ser colado no app: o portal pede um captcha antes de
+mostrar a nota, e ele precisa ser resolvido por você, no navegador.
 
 ## Padronizar produtos
 

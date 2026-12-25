@@ -117,3 +117,16 @@ linha própria, para o total conferir com o que foi pago.
 ## 21. Testes com dois meses fictícios
 
 A comparação foi validada com dados fictícios, porque só havia notas reais de um mês.
+
+## 22. Sem importação pela URL do QR Code
+
+Em 25/12/2026, as páginas do portal da SEF-MG para consulta por chave e por QR Code
+exigiam reCAPTCHA. Ele existe para impedir acesso automático e não será contornado.
+O usuário abre a nota no navegador e envia o PDF ou o HTML.
+
+## 23. HTML e PDF usam as mesmas regras
+
+Cada formato só extrai texto e tabelas; a interpretação da nota é uma só. Um teste
+garante que os dois dão o mesmo resultado.
+**Custo:** o leitor de HTML foi feito a partir da estrutura guardada no PDF real,
+que indica tabelas HTML comuns, mas não foi testado com um HTML real.
