@@ -130,3 +130,30 @@ Cada formato só extrai texto e tabelas; a interpretação da nota é uma só. U
 garante que os dois dão o mesmo resultado.
 **Custo:** o leitor de HTML foi feito a partir da estrutura guardada no PDF real,
 que indica tabelas HTML comuns, mas não foi testado com um HTML real.
+
+## 24. Site próprio no lugar do Streamlit
+
+O uso principal passou a ser dentro do mercado, pelo celular. O Streamlit baixa 2,4 MB,
+levou 14,6 s para abrir em um 4G lento simulado, só busca após o Enter e dorme depois de
+12 horas sem uso. O novo site usa FastAPI e HTML gerado no servidor, sem framework de
+JavaScript. As regras em `comparador/` e o banco são reaproveitados.
+**Custo:** as telas precisam ser refeitas. O Streamlit continua no ar até o fim da
+migração.
+
+## 25. Vercel, em São Paulo
+
+O plano gratuito aceita Python e não exige um toque para "acordar" o site. O servidor
+deve ficar na mesma região do banco, porque cada página faz mais de uma consulta.
+**Custo:** o plano gratuito é só para uso pessoal e não comercial.
+
+## 26. Uma chave de acesso, sem cadastro de usuários
+
+Há um só usuário, então basta uma chave longa e aleatória. O aparelho recebe um cookie
+assinado, que o JavaScript não lê e que não contém a chave. Toda página exige acesso por
+padrão; só o login e os arquivos de estilo são públicos.
+**Custo:** não dá para desconectar um só aparelho; trocar a chave desconecta todos.
+
+## 27. Dependências separadas
+
+O Vercel lê o `pyproject.toml` e o Streamlit lê o `requirements.txt`. Assim, o site não
+instala o Streamlit. O CI instala os dois juntos e falha se as versões divergirem.

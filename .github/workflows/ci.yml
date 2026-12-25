@@ -30,7 +30,9 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: requirements*.txt
+          cache-dependency-path: |
+            requirements*.txt
+            pyproject.toml
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .

@@ -1,0 +1,139 @@
+/* Cores do tema claro; o escuro só troca estes valores. */
+:root {
+  color-scheme: light dark;
+  --fundo: #f5f7f9;
+  --cartao: #ffffff;
+  --texto: #17202b;
+  --suave: #55606e;
+  --linha: #d5dbe2;
+  --destaque: #1f5fbf;
+  --sobre-destaque: #ffffff;
+  --erro: #a8221b;
+  --fundo-erro: #fbe9e7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #12161c;
+    --cartao: #1d242d;
+    --texto: #eef2f6;
+    --suave: #a9b4c0;
+    --linha: #3a4552;
+    --destaque: #8ab4f8;
+    --sobre-destaque: #10203a;
+    --erro: #ffb4ab;
+    --fundo-erro: #45211e;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Fontes do próprio aparelho: nada para baixar. */
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.125rem;
+  margin: 0 0 0.5rem;
+}
+
+p {
+  margin: 0;
+}
+
+.cartao {
+  background: var(--cartao);
+  border: 1px solid var(--linha);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+form.cartao {
+  display: grid;
+  gap: 0.75rem;
+}
+
+label {
+  font-weight: 600;
+}
+
+/* 16px ou mais evita que o iPhone aproxime a tela ao tocar no campo. */
+input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 1.125rem;
+  color: inherit;
+  background: var(--cartao);
+  border: 2px solid var(--suave);
+  border-radius: 0.625rem;
+}
+
+button {
+  width: 100%;
+  min-height: 3rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--sobre-destaque);
+  background: var(--destaque);
+  border: 2px solid var(--destaque);
+  border-radius: 0.625rem;
+  cursor: pointer;
+}
+
+button.secundario {
+  color: var(--destaque);
+  background: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+.erro {
+  color: var(--erro);
+}
+
+.cartao.erro {
+  background: var(--fundo-erro);
+  border-color: var(--erro);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--suave);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}

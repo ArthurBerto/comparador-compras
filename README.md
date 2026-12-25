@@ -3,8 +3,9 @@
 Registra notas fiscais (NFC-e de Minas Gerais) e compara, mês a mês, preços e
 quantidades dos itens comprados.
 
-**Situação:** MVP completo. O app importa notas em PDF ou HTML, padroniza os produtos
-e compara meses.
+**Situação:** o app em Streamlit está completo: importa notas em PDF ou HTML, padroniza
+os produtos e compara meses. Um site mais leve, feito para o celular, está em construção
+e vai substituí-lo. Até lá, os dois usam o mesmo banco.
 
 ## Etapas
 
@@ -15,9 +16,19 @@ e compara meses.
 5. Comparação mensal (efeito preço × efeito quantidade)
 6. Importar HTML salvo (a URL foi descartada: o portal exige captcha)
 
+Migração para o site:
+
+7. Base no Vercel: acesso, conexão com o banco e teste de velocidade
+8. Busca de preços
+9. Histórico do item e preço de hoje
+10. Uso sem internet e ícone na tela inicial
+11. Importar, revisar e excluir notas
+12. Produtos e comparação mensal
+13. Desligar o Streamlit
+
 ## Tecnologias
 
-Python 3.13, Streamlit, PostgreSQL (Neon) e GitHub Actions.
+Python 3.13, FastAPI (Vercel), Streamlit, PostgreSQL (Neon) e GitHub Actions.
 Os motivos estão em [docs/decisoes.md](docs/decisoes.md).
 
 ## Importar uma nota
@@ -75,6 +86,28 @@ Nada precisa rodar no seu computador.
 
 Cada merge na `main` atualiza o app automaticamente.
 
+## Publicar o site no Vercel
+
+Nada precisa rodar no seu computador.
+
+1. Crie uma chave de acesso aleatória com 40 caracteres em um gerador que permita
+   escolher o tamanho, como o do [Bitwarden](https://bitwarden.com/password-generator/),
+   e guarde-a no seu gerenciador de senhas. O site recusa chaves com menos de 32.
+2. Entre em <https://vercel.com> com sua conta do GitHub, no plano gratuito (*Hobby*), e
+   importe este repositório em **Add New > Project**.
+3. Antes de publicar, abra **Environment Variables** e cadastre as duas variáveis
+   abaixo, somente para o ambiente **Production**:
+   - `DATABASE_URL`: o mesmo endereço do Neon usado no Streamlit, sem aspas.
+   - `CHAVE_DE_ACESSO`: a chave do passo 1.
+4. Clique em **Deploy** e abra o endereço gerado.
+5. **Confira em uma janela anônima:** o site deve pedir a chave.
+
+A chave é pedida uma vez por aparelho e vale por 180 dias. Se perder um aparelho, troque
+`CHAVE_DE_ACESSO` e publique de novo: todos serão desconectados.
+
+O site roda em São Paulo (`gru1`, em `vercel.json`). Ele deve ficar na mesma região do
+banco; a página inicial mostra as duas.
+
 ## Configurar o banco
 
 1. No [Neon](https://neon.com), crie um projeto e copie o endereço de conexão
@@ -112,6 +145,6 @@ O pytest exige `TEST_DATABASE_URL`, o endereço de um PostgreSQL 15 ou mais novo
 ## Segurança
 
 Este repositório é público. Nunca envie senhas, CPF, nomes ou notas reais.
-Segredos ficam em *App settings > Secrets*; o
+Segredos ficam nas configurações do Streamlit, do Vercel e do GitHub; o
 [.env.example](.env.example) mostra apenas o formato. Os testes usam somente
 notas fictícias.

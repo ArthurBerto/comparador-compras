@@ -10,6 +10,8 @@
 *.xml
 # Exceção: notas fictícias usadas nos testes
 !tests/fixtures/**
+# Exceção: páginas do site
+!web/templates/*.html
 
 # Python
 __pycache__/
@@ -17,3 +19,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+
+# Gerado por "pip install ."
+*.egg-info/
+/build/
