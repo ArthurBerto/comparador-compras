@@ -6,7 +6,7 @@ import streamlit as st
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from comparador import tela_importar, tela_notas, tela_produtos
+from comparador import tela_comparar, tela_importar, tela_notas, tela_produtos
 from comparador.banco import criar_engine
 from comparador.modelos import VERSAO_DO_BANCO, Nota
 
@@ -36,15 +36,19 @@ def banco_pronto() -> bool:
     return False
 
 
-st.set_page_config(page_title="Comparador de compras", page_icon="🛒")
+st.set_page_config(page_title="Comparador de compras", page_icon="🛒", layout="wide")
 
 st.title("Comparador de compras")
 if banco_pronto():
     engine = engine_compartilhada()
-    importar, produtos, notas = st.tabs(["Importar", "Produtos", "Notas"])
+    importar, produtos, comparar, notas = st.tabs(
+        ["Importar", "Produtos", "Comparar", "Notas"]
+    )
     with importar:
         tela_importar.mostrar(engine)
     with produtos:
         tela_produtos.mostrar(engine)
+    with comparar:
+        tela_comparar.mostrar(engine)
     with notas:
         tela_notas.mostrar(engine)
