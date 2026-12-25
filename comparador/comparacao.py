@@ -1,0 +1,169 @@
+"""Resumo de um mês e comparação entre dois meses."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import Date, cast, func, select
+from sqlalchemy.orm import Session
+
+from comparador.modelos import Apelido, Categoria, Item, Nota, Produto
+
+ZERO = Decimal("0")
+CENTAVO = Decimal("0.01")
+
+
+@dataclass(frozen=True)
+class Consumo:
+    """Tudo o que foi comprado de um produto em um mês, na unidade-base."""
+
+    produto: str
+    categoria: str
+    unidade: str
+    quantidade: Decimal
+    gasto: Decimal
+
+    @property
+    def preco(self) -> Decimal:
+        """Preço médio, ponderado pela quantidade."""
+        return self.gasto / self.quantidade
+
+
+@dataclass(frozen=True)
+class ResumoMes:
+    total_pago: Decimal
+    consumos: dict[int, Consumo]  # por id do produto
+    sem_padronizar: Decimal
+
+    @property
+    def ajustes(self) -> Decimal:
+        """Descontos (negativo) ou acréscimos, que não pertencem a um item."""
+        itens = sum((c.gasto for c in self.consumos.values()), self.sem_padronizar)
+        return self.total_pago - itens
+
+
+@dataclass(frozen=True)
+class Variacao:
+    """Diferença de gasto, dividida em causas que somam exatamente o total."""
+
+    antes: Decimal = ZERO
+    depois: Decimal = ZERO
+    efeito_preco: Decimal = ZERO
+    efeito_quantidade: Decimal = ZERO
+    entrou_ou_saiu: Decimal = ZERO
+
+    @property
+    def total(self) -> Decimal:
+        return self.depois - self.antes
+
+    def __add__(self, outra: "Variacao") -> "Variacao":
+        return Variacao(
+            self.antes + outra.antes,
+            self.depois + outra.depois,
+            self.efeito_preco + outra.efeito_preco,
+            self.efeito_quantidade + outra.efeito_quantidade,
+            self.entrou_ou_saiu + outra.entrou_ou_saiu,
+        )
+
+
+@dataclass(frozen=True)
+class Comparacao:
+    """Um produto nos dois meses. None indica que não foi comprado."""
+
+    antes: Consumo | None
+    depois: Consumo | None
+
+    @property
+    def consumo(self) -> Consumo:
+        return self.depois or self.antes
+
+    @property
+    def variacao(self) -> Variacao:
+        antes, depois = self.antes, self.depois
+        if antes is None:
+            return Variacao(depois=depois.gasto, entrou_ou_saiu=depois.gasto)
+        if depois is None:
+            return Variacao(antes=antes.gasto, entrou_ou_saiu=-antes.gasto)
+
+        # A média dos dois meses reparte a variação sem favorecer nenhum deles e
+        # sem deixar sobra.
+        quantidade_media = (antes.quantidade + depois.quantidade) / 2
+        efeito_preco = ((depois.preco - antes.preco) * quantidade_media).quantize(
+            CENTAVO
+        )
+        # Equivale a (variação da quantidade) x (preço médio); obtido por diferença
+        # para o arredondamento não impedir a soma de fechar.
+        return Variacao(
+            antes.gasto,
+            depois.gasto,
+            efeito_preco=efeito_preco,
+            efeito_quantidade=depois.gasto - antes.gasto - efeito_preco,
+        )
+
+    @property
+    def variacao_do_preco(self) -> Decimal | None:
+        """Variação percentual do preço médio, quando há como calcular."""
+        if not (self.antes and self.depois and self.antes.preco):
+            return None
+        return (self.depois.preco / self.antes.preco - 1) * 100
+
+
+def listar_meses(sessao: Session) -> list[date]:
+    """Primeiro dia de cada mês com notas, do mais recente ao mais antigo."""
+    mes = cast(func.date_trunc("month", Nota.data_emissao), Date)
+    return list(sessao.scalars(select(mes).distinct().order_by(mes.desc())))
+
+
+def resumir(sessao: Session, mes: date) -> ResumoMes:
+    """Resume as notas do mês, que é indicado pelo seu primeiro dia."""
+    proximo = date(mes.year + mes.month // 12, mes.month % 12 + 1, 1)
+    no_mes = (Nota.data_emissao >= mes, Nota.data_emissao < proximo)
+
+    linhas = sessao.execute(
+        select(
+            Produto.id,
+            Produto.nome_padrao,
+            Categoria.nome,
+            Produto.unidade_base,
+            func.sum(Item.quantidade * Apelido.fator_conversao),
+            func.sum(Item.valor_total),
+        )
+        .join(Nota, Nota.id == Item.nota_id)
+        .join(Apelido, Apelido.id == Item.apelido_id)
+        .join(Produto, Produto.id == Apelido.produto_id)
+        .join(Categoria, Categoria.id == Produto.categoria_id)
+        .where(*no_mes)
+        .group_by(Produto.id, Categoria.nome)
+    )
+    sem_padronizar = sessao.scalar(
+        select(func.coalesce(func.sum(Item.valor_total), ZERO))
+        .join(Nota, Nota.id == Item.nota_id)
+        .where(*no_mes, Item.apelido_id.is_(None))
+    )
+    total_pago = sessao.scalar(
+        select(func.coalesce(func.sum(Nota.valor_total), ZERO)).where(*no_mes)
+    )
+    return ResumoMes(
+        total_pago=total_pago,
+        consumos={id_: Consumo(*resto) for id_, *resto in linhas},
+        sem_padronizar=sem_padronizar,
+    )
+
+
+def comparar(antes: ResumoMes, depois: ResumoMes) -> list[Comparacao]:
+    """Um registro por produto, do que mais mudou para o que menos mudou."""
+    comparacoes = [
+        Comparacao(antes.consumos.get(id_), depois.consumos.get(id_))
+        for id_ in antes.consumos.keys() | depois.consumos.keys()
+    ]
+    return sorted(
+        comparacoes, key=lambda c: (-abs(c.variacao.total), c.consumo.produto)
+    )
+
+
+def somar_por_categoria(comparacoes: list[Comparacao]) -> dict[str, Variacao]:
+    somas: dict[str, Variacao] = defaultdict(Variacao)
+    for comparacao in comparacoes:
+        somas[comparacao.consumo.categoria] += comparacao.variacao
+    return dict(sorted(somas.items(), key=lambda par: -abs(par[1].total)))
