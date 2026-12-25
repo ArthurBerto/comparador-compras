@@ -12,3 +12,8 @@ regex = '''\b\d{3}\.\d{3}\.\d{3}-\d{2}\b'''
 id = "chave-acesso-nfce-mg"
 description = "Possível chave de acesso de NFC-e de MG (44 posições, com ou sem espaços)"
 regex = '''\b31\d{2} ?\d{2}[0-9A-Z]{2}(?: ?[0-9A-Z]{4}){2} ?[0-9A-Z]{2}\d{2}(?: ?\d{4}){6}\b'''
+
+[[rules]]
+id = "chave-acesso-nfce-mg-pontuada"
+description = "Possível chave de acesso de NFC-e de MG, no formato do portal"
+regex = '''\b31-\d{2}/\d{2}-[0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}/[0-9A-Z]{4}-\d{2}-65-'''
