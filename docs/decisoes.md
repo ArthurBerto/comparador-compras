@@ -140,11 +140,14 @@ JavaScript. As regras em `comparador/` e o banco são reaproveitados.
 **Custo:** as telas precisam ser refeitas. O Streamlit continua no ar até o fim da
 migração.
 
-## 25. Vercel, em São Paulo
+## 25. Vercel, na mesma região do banco
 
 O plano gratuito aceita Python e não exige um toque para "acordar" o site. O servidor
 deve ficar na mesma região do banco, porque cada página faz mais de uma consulta.
-**Custo:** o plano gratuito é só para uso pessoal e não comercial.
+Com o site em São Paulo e o banco em Ohio (`us-east-2`), a consulta levou 626 ms dos
+0,8 s de abertura. Por isso, o site foi para `cle1`, o código do Vercel para `us-east-2`.
+**Custo:** o plano gratuito é só para uso pessoal e não comercial, e cada acesso vai até
+os Estados Unidos. Trazer o banco para São Paulo exigiria outro projeto no Neon.
 
 ## 26. Uma chave de acesso, sem cadastro de usuários
 
