@@ -13,6 +13,17 @@ jobs:
     name: Lint e testes
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      # Banco descartável: existe só durante este job.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: teste
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:teste@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

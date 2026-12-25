@@ -10,5 +10,5 @@ regex = '''\b\d{3}\.\d{3}\.\d{3}-\d{2}\b'''
 
 [[rules]]
 id = "chave-acesso-nfce-mg"
-description = "Possível chave de acesso de NFC-e de MG (44 dígitos, com ou sem espaços)"
-regex = '''\b31\d{2}(?: ?\d{4}){10}\b'''
+description = "Possível chave de acesso de NFC-e de MG (44 posições, com ou sem espaços)"
+regex = '''\b31\d{2} ?\d{2}[0-9A-Z]{2}(?: ?[0-9A-Z]{4}){2} ?[0-9A-Z]{2}\d{2}(?: ?\d{4}){6}\b'''

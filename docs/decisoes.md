@@ -11,7 +11,6 @@ privados.
 ## 2. PostgreSQL no Neon
 
 O banco gratuito dorme quando ocioso e acorda sozinho na próxima conexão.
-Será usado a partir da etapa 2.
 
 ## 3. Repositório público, dados privados
 
@@ -35,3 +34,26 @@ commit, porque uma tag pode ser alterada pelo autor.
 
 A consulta pelo QR Code pode exigir captcha, que não será contornado. O HTML
 salvo pelo usuário não depende disso, então é implementado primeiro.
+
+## 7. Migrações com Alembic, aplicadas manualmente
+
+A estrutura do banco é versionada junto com o código. A migração roda pelo
+workflow **Migrar banco**, e não ao abrir o app nem a cada merge, para que alterar
+o banco real seja sempre um ato consciente.
+**Custo:** é preciso lembrar de rodá-lo; o app avisa se as tabelas não existirem.
+
+## 8. Regras garantidas pelo banco
+
+Nota duplicada, quantidade zero e valores negativos são recusados por restrições
+do PostgreSQL. Assim, a regra vale mesmo se houver um erro no código do app.
+
+## 9. Testes em PostgreSQL de verdade
+
+SQLite seria mais simples, mas não tem os mesmos tipos e restrições. O CI sobe um
+PostgreSQL descartável. Os testes usam `TEST_DATABASE_URL`, uma variável separada,
+para não apagar o banco real por engano.
+
+## 10. CNPJ e chave de acesso aceitam letras
+
+Desde julho de 2026, novos CNPJs podem ter letras nas 12 primeiras posições, e
+elas também aparecem na chave de acesso da nota.
