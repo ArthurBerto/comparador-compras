@@ -12,6 +12,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+# Versão da última migração. O app a compara com a do banco para avisar quando
+# falta rodar o workflow Migrar banco.
+VERSAO_DO_BANCO = "0002"
+
 
 class Base(DeclarativeBase):
     # Nomes previsíveis permitem alterar as restrições em migrações futuras.
@@ -61,26 +65,30 @@ class Produto(Base):
     categoria_id: Mapped[int] = mapped_column(ForeignKey("categorias.id"))
     unidade_base: Mapped[str]
 
+    categoria: Mapped[Categoria] = relationship()
+
 
 class Apelido(Base):
-    """Liga a descrição impressa na nota a um produto padronizado."""
+    """Liga a descrição e a unidade impressas na nota a um produto padronizado.
+
+    A unidade faz parte da chave porque o fator depende dela: a mesma uva pode ser
+    vendida por kg em um dia e por bandeja (UN) em outro.
+    """
 
     __tablename__ = "apelidos"
     __table_args__ = (
-        # Sem loja, o apelido vale para todas. NULLS NOT DISTINCT impede que o
-        # mesmo apelido geral seja cadastrado duas vezes.
-        UniqueConstraint(
-            "descricao_original", "loja_id", postgresql_nulls_not_distinct=True
-        ),
+        UniqueConstraint("descricao_original", "unidade"),
         CheckConstraint("fator_conversao > 0", name="fator_positivo"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    loja_id: Mapped[int | None] = mapped_column(ForeignKey("lojas.id"))
     descricao_original: Mapped[str]
+    unidade: Mapped[str]
     produto_id: Mapped[int] = mapped_column(ForeignKey("produtos.id"))
     # Quantas unidades-base há em cada unidade vendida: pacote de 5 kg = 5.
     fator_conversao: Mapped[Decimal] = mapped_column(Numeric(12, 6), server_default="1")
+
+    produto: Mapped[Produto] = relationship()
 
 
 class Nota(Base):
@@ -121,9 +129,10 @@ class Item(Base):
     nota_id: Mapped[int] = mapped_column(
         ForeignKey("notas.id", ondelete="CASCADE"), index=True
     )
-    # Vazio enquanto o item não tiver um produto padronizado.
-    produto_id: Mapped[int | None] = mapped_column(
-        ForeignKey("produtos.id"), index=True
+    # Vazio enquanto o item não for padronizado. O produto e o fator vêm do
+    # apelido, então corrigir um apelido corrige todos os itens ligados a ele.
+    apelido_id: Mapped[int | None] = mapped_column(
+        ForeignKey("apelidos.id", ondelete="SET NULL"), index=True
     )
     descricao_original: Mapped[str]
     quantidade: Mapped[Decimal] = mapped_column(Numeric(12, 4))

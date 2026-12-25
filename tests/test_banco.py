@@ -5,10 +5,20 @@ from decimal import Decimal
 
 import pytest
 from alembic import command
-from sqlalchemy import func, inspect, select
+from alembic.script import ScriptDirectory
+from sqlalchemy import func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
-from comparador.modelos import Apelido, Categoria, Item, Loja, Nota, Produto
+from comparador.modelos import (
+    VERSAO_DO_BANCO,
+    Apelido,
+    Categoria,
+    Item,
+    Loja,
+    Nota,
+    Produto,
+)
 
 CHAVE = "31" + "0" * 42
 
@@ -66,7 +76,7 @@ def test_salva_nota_com_valores_exatos(sessao):
     assert nota.valor_total == Decimal("59.90")
     assert nota.desconto == Decimal("0")
     assert nota.itens[0].quantidade == Decimal("1.2345")
-    assert nota.itens[0].produto_id is None
+    assert nota.itens[0].apelido_id is None
 
 
 def test_recusa_nota_duplicada(sessao):
@@ -121,15 +131,40 @@ def test_apagar_nota_apaga_os_itens(sessao):
     assert sessao.scalar(select(func.count(Item.id))) == 0
 
 
-def test_recusa_apelido_geral_repetido(sessao):
-    categoria = Categoria(nome="Mercearia")
-    sessao.add(categoria)
-    sessao.flush()
-    produto = Produto(nome_padrao="Arroz", categoria_id=categoria.id, unidade_base="kg")
-    sessao.add(produto)
-    sessao.flush()
-    campos = {"descricao_original": "ARROZ FICTICIO 5KG", "produto_id": produto.id}
-    sessao.add(Apelido(**campos, fator_conversao=Decimal("5")))
+def test_recusa_apelido_repetido(sessao):
+    produto = Produto(
+        nome_padrao="Arroz", categoria=Categoria(nome="Mercearia"), unidade_base="kg"
+    )
+    campos = {"descricao_original": "ARROZ FICTICIO 5KG", "produto": produto}
+    sessao.add(Apelido(**campos, unidade="UN", fator_conversao=Decimal("5")))
+    sessao.add(Apelido(**campos, unidade="FD", fator_conversao=Decimal("30")))
     sessao.commit()
 
-    recusa(sessao, Apelido(**campos), "uq_apelidos_descricao_original")
+    recusa(sessao, Apelido(**campos, unidade="UN"), "uq_apelidos_descricao_original")
+
+
+def test_versao_esperada_e_a_da_ultima_migracao(alembic_config):
+    ultima = ScriptDirectory.from_config(alembic_config).get_current_head()
+    assert ultima == VERSAO_DO_BANCO
+
+
+def test_migracao_0002_preserva_notas_salvas(engine, alembic_config):
+    command.downgrade(alembic_config, "0001")
+    with engine.begin() as conexao:
+        conexao.execute(
+            text(
+                "INSERT INTO lojas (cnpj, nome, tipo)"
+                " VALUES (repeat('0', 14), 'Mercado Fictício', 'supermercado');"
+                "INSERT INTO notas (chave_acesso, loja_id, data_emissao, valor_total,"
+                " origem) SELECT '31' || repeat('0', 42), id, '2026-01-15', 10, 'pdf'"
+                " FROM lojas;"
+                "INSERT INTO itens (nota_id, descricao_original, quantidade, unidade,"
+                " preco_unitario, valor_total)"
+                " SELECT id, 'PAO FICTICIO', 2, 'UN', 5, 10 FROM notas;"
+            )
+        )
+    command.upgrade(alembic_config, "head")
+
+    with Session(engine) as sessao:
+        item = sessao.scalars(select(Nota)).one().itens[0]
+        assert (item.descricao_original, item.valor_total) == ("PAO FICTICIO", 10)
