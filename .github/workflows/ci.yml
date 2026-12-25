@@ -37,6 +37,7 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+      - run: node --test tests/*.test.mjs # regras da busca que rodam no celular
 
   segredos:
     name: Busca por segredos
