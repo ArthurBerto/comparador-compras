@@ -5,9 +5,15 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from comparador.modelos import Loja, Nota
+from comparador.modelos import Item, Loja, Nota
 from comparador.nfce import ler_pdf
-from comparador.notas import NotaDuplicada, conferir, nota_existe, salvar_nota
+from comparador.notas import (
+    NotaDuplicada,
+    conferir,
+    excluir_nota,
+    nota_existe,
+    salvar_nota,
+)
 
 PDF = Path(__file__).parent / "fixtures" / "nota.pdf"
 
@@ -25,7 +31,7 @@ def salvar(sessao, nota, **campos):
         "desconto": Decimal("0"),
         "origem": "pdf",
     }
-    salvar_nota(sessao, nota, **(padrao | campos))
+    return salvar_nota(sessao, nota, **(padrao | campos))
 
 
 def test_salva_nota_revisada(sessao, nota):
@@ -67,3 +73,17 @@ def test_conferir(nota):
     errado = replace(nota.itens[0], quantidade=Decimal("2"))
     avisos = conferir([errado, nota.itens[1]], zero, nota.valor_total)
     assert len(avisos) == 1 and "BANANA" in avisos[0]
+
+
+def test_excluir_nota_mantem_loja_enquanto_houver_outra(sessao, nota):
+    salvar(sessao, nota)
+    salvar(sessao, replace(nota, chave_acesso="31" + "0" * 42))
+    primeira, segunda = sessao.scalars(select(Nota)).all()
+
+    excluir_nota(sessao, primeira)
+    assert sessao.scalar(select(func.count(Item.id))) == 2
+    assert sessao.scalar(select(func.count(Loja.id))) == 1
+
+    excluir_nota(sessao, segunda)
+    assert sessao.scalar(select(func.count(Item.id))) == 0
+    assert sessao.scalar(select(func.count(Loja.id))) == 0
