@@ -31,6 +31,17 @@ Migração para o site:
 Python 3.13, FastAPI (Vercel), Streamlit, PostgreSQL (Neon) e GitHub Actions.
 Os motivos estão em [docs/decisoes.md](docs/decisoes.md).
 
+## Buscar um preço
+
+A tela inicial do site mostra o último preço pago por kg, L ou un, com a data e a loja.
+A lista é filtrada a cada letra e aceita parte do nome, sem acentos.
+
+- A busca olha o nome do produto, a categoria e as descrições das notas.
+- Abreviações comuns são reconhecidas: "leite" encontra "LTE INT". Para incluir outra,
+  edite `ABREVIACOES` em `comparador/busca.py`.
+- **Tamanho estimado pela descrição** indica um item ainda sem padronizar. Confira o
+  tamanho antes de confiar no preço por kg ou L.
+
 ## Importar uma nota
 
 1. Abra a nota no portal da SEF-MG, na página **Consulta Completa**, usando o Chrome.
@@ -106,8 +117,8 @@ A chave é pedida uma vez por aparelho e vale por 180 dias. Se perder um aparelh
 `CHAVE_DE_ACESSO` e publique de novo: todos serão desconectados.
 
 O site roda em Cleveland (`cle1`, em `vercel.json`), a mesma região do banco no Neon
-(`us-east-2`). Se o banco mudar de região, mude também o site; a página inicial mostra
-as duas.
+(`us-east-2`). Se o banco mudar de região, mude também o site; o **Teste de
+velocidade**, no rodapé da busca, mostra as duas.
 
 ## Configurar o banco
 
@@ -138,6 +149,7 @@ Os mesmos comandos, para quem quiser rodar em um Codespace:
 ```bash
 pip install -r requirements-dev.txt
 ruff check . && ruff format --check . && pytest
+node --test tests/*.test.mjs
 ```
 
 O pytest exige `TEST_DATABASE_URL`, o endereço de um PostgreSQL 15 ou mais novo.

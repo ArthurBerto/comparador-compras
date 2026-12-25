@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Busca de preços na tela inicial do site: filtra a cada letra, ignora acentos e
+  reconhece abreviações das notas.
 - Base do novo site no Vercel, com chave de acesso, tema claro e escuro e teste de
   velocidade. **Exige cadastrar `DATABASE_URL` e `CHAVE_DE_ACESSO` no Vercel.**
 - Importação da Consulta Completa salva em HTML.
@@ -29,6 +31,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Alterado
 
+- O teste de velocidade do site passou para uma página própria.
 - Os itens passam a apontar para o apelido, e não mais para o produto. **Exige
   rodar o workflow Migrar banco.**
 - O apelido passa a ser identificado por descrição e unidade, e vale para todas as

@@ -3,17 +3,27 @@
 import os
 import re
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import Engine
 from sqlalchemy.exc import ArgumentError
+from sqlalchemy.orm import Session
 
-from comparador.banco import BancoIndisponivel, conferir_banco, criar_engine
+from comparador.banco import (
+    BancoIndisponivel,
+    conferir_banco,
+    criar_engine,
+    traduzir_erros,
+)
+from comparador.busca import ItemPago, listar_precos
 from web import acesso
 
 PASTA = Path(__file__).parent
@@ -95,31 +105,76 @@ def pagina_de_login(request: Request, erro: str | None = None, status: int = 200
 
 
 @app.get("/")
-def inicio(request: Request):
-    """Página provisória: mede o site no Vercel antes de construir a busca."""
-    inicio_da_consulta = time.perf_counter()
+def busca(request: Request):
+    """Só a estrutura da página, sem esperar o banco. Os preços vêm em seguida."""
+    return templates.TemplateResponse(request, "busca.html")
+
+
+@app.get("/precos.json")
+def precos():
+    try:
+        with usar_banco() as engine, Session(engine) as sessao:
+            itens = listar_precos(sessao)
+    except BancoIndisponivel as falha:
+        return JSONResponse({"erro": str(falha)}, status_code=503)
+    return {"itens": [resumir_item(item) for item in itens]}
+
+
+def resumir_item(item: ItemPago) -> dict:
+    ultima = item.compras[0]
+    return {
+        "nome": item.nome,
+        "descricoes": item.descricoes,
+        "unidade": item.unidade,
+        "padronizado": item.padronizado,
+        "busca": item.texto_de_busca,
+        "ultima": {
+            "data": ultima.data.isoformat(),
+            "loja": ultima.loja,
+            "preco": round(float(ultima.preco), 4),
+            "pago": float(ultima.pago),
+            "embalagem": float(ultima.embalagem),
+        },
+    }
+
+
+@app.get("/velocidade")
+def velocidade(request: Request):
+    """Mede o site no aparelho e a consulta ao banco."""
+    comeco = time.perf_counter()
     total, erro = None, None
-    if not os.environ.get("DATABASE_URL"):
-        erro = "Banco não configurado: cadastre DATABASE_URL no Vercel."
-    else:
-        try:
-            total = conferir_banco(engine_compartilhada())
-        except BancoIndisponivel as falha:
-            erro = str(falha)
-        except ArgumentError:
-            erro = "DATABASE_URL está em um formato inválido."
+    try:
+        with usar_banco() as engine:
+            total = conferir_banco(engine)
+    except BancoIndisponivel as falha:
+        erro = str(falha)
     return templates.TemplateResponse(
         request,
-        "inicio.html",
+        "velocidade.html",
         {
             "total": total,
             "erro": erro,
-            "tempo_do_banco": round((time.perf_counter() - inicio_da_consulta) * 1000),
+            "tempo_do_banco": round((time.perf_counter() - comeco) * 1000),
             "regiao_do_site": os.environ.get("VERCEL_REGION", "fora do Vercel"),
             "regiao_do_banco": regiao_do_banco(),
         },
         status_code=503 if erro else 200,
     )
+
+
+@contextmanager
+def usar_banco() -> Iterator[Engine]:
+    """Entrega a engine; qualquer falha vira BancoIndisponivel."""
+    if not os.environ.get("DATABASE_URL"):
+        raise BancoIndisponivel(
+            "Banco não configurado: cadastre DATABASE_URL no Vercel."
+        )
+    try:
+        engine = engine_compartilhada()
+    except ArgumentError:
+        raise BancoIndisponivel("DATABASE_URL está em um formato inválido.") from None
+    with traduzir_erros():
+        yield engine
 
 
 def regiao_do_banco() -> str:

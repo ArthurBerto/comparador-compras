@@ -1,6 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
+from tests.dados import popular
 from web import acesso
 from web.app import app, engine_compartilhada, regiao_do_banco
 
@@ -25,7 +27,10 @@ def cliente(visitante):
     return visitante
 
 
-@pytest.mark.parametrize("caminho", ["/", "/docs", "/openapi.json", "/nao-existe"])
+@pytest.mark.parametrize(
+    "caminho",
+    ["/", "/precos.json", "/velocidade", "/docs", "/openapi.json", "/nao-existe"],
+)
 def test_visitante_so_ve_o_login(visitante, caminho):
     resposta = visitante.get(caminho)
     assert resposta.status_code == 303
@@ -80,13 +85,43 @@ def test_sem_chave_segura_ninguem_entra(visitante, monkeypatch, chave):
     assert visitante.get("/").status_code == 303
 
 
-def test_mostra_banco_conectado(engine, cliente):
+def test_busca_abre_sem_depender_do_banco(cliente, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     resposta = cliente.get("/")
+    assert resposta.status_code == 200
+    assert "Buscar produto" in resposta.text
+
+
+def test_lista_os_precos(engine, cliente):
+    assert cliente.get("/precos.json").json() == {"itens": []}
+    with Session(engine) as sessao:
+        popular(sessao)
+    itens = {i["nome"]: i for i in cliente.get("/precos.json").json()["itens"]}
+    assert itens["Arroz"] == {
+        "nome": "Arroz",
+        "descricoes": ["ARROZ 5KG", "ARROZ 1KG"],
+        "unidade": "kg",
+        "padronizado": True,
+        "busca": "arroz mercearia 5kg 1kg",
+        "ultima": {
+            "data": "2026-01-01",
+            "loja": "Mercado Fictício",
+            "preco": 5.0,
+            "pago": 25.0,
+            "embalagem": 5.0,
+        },
+    }
+    assert not itens["SEM PRODUTO"]["padronizado"]
+
+
+def test_mostra_banco_conectado(engine, cliente):
+    resposta = cliente.get("/velocidade")
     assert "Notas salvas: 0" in resposta.text
     assert resposta.headers["cache-control"] == "no-store"
     assert "default-src 'self'" in resposta.headers["content-security-policy"]
 
 
+@pytest.mark.parametrize("caminho", ["/velocidade", "/precos.json"])
 @pytest.mark.parametrize(
     ("endereco", "aviso"),
     [
@@ -95,12 +130,14 @@ def test_mostra_banco_conectado(engine, cliente):
         ("isto não é um endereço segredo", "formato inválido"),
     ],
 )
-def test_erro_de_banco_nao_revela_o_endereco(cliente, monkeypatch, endereco, aviso):
+def test_erro_de_banco_nao_revela_o_endereco(
+    cliente, monkeypatch, caminho, endereco, aviso
+):
     if endereco is None:
         monkeypatch.delenv("DATABASE_URL", raising=False)
     else:
         monkeypatch.setenv("DATABASE_URL", endereco)
-    resposta = cliente.get("/")
+    resposta = cliente.get(caminho)
     assert resposta.status_code == 503
     assert aviso in resposta.text
     assert "segredo" not in resposta.text

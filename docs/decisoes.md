@@ -160,3 +160,22 @@ padrão; só o login e os arquivos de estilo são públicos.
 
 O Vercel lê o `pyproject.toml` e o Streamlit lê o `requirements.txt`. Assim, o site não
 instala o Streamlit. O CI instala os dois juntos e falha se as versões divergirem.
+
+## 28. A busca roda no aparelho
+
+O site envia a lista de preços uma vez e o celular filtra a cada letra, sem esperar a
+internet. A lista também poderá ser guardada para uso sem sinal.
+**Custo:** a lista inteira é baixada a cada abertura: 119 KB, sem compressão, para 407
+itens fictícios.
+
+## 29. Abreviações em uma lista fixa
+
+As notas abreviam sem padrão. Uma lista no código cobre os casos comuns e funciona antes
+da padronização. Uma abreviação pode ter mais de um significado, porque ela só amplia a
+busca e nunca muda preços.
+**Custo:** abreviações fora da lista só são encontradas depois de padronizar o item.
+
+## 30. Itens sem padronizar aparecem na busca
+
+Eles usam o tamanho lido da descrição e levam um aviso. Escondê-los deixaria a busca
+incompleta justamente logo depois de importar uma nota.
