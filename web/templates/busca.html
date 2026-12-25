@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Quanto paguei?{% endblock %}
+{% block cabeca %}
+<link rel="modulepreload" href="/static/busca.js">
+<script type="module" src="/static/tela-busca.js"></script>
+{% endblock %}
+{% block conteudo %}
+<h1>Quanto paguei?</h1>
+<div class="topo">
+  <label for="busca">Buscar produto</label>
+  <input id="busca" type="search" placeholder="Ex.: leite" autocomplete="off"
+         autocapitalize="none" spellcheck="false" enterkeyhint="search" autofocus>
+</div>
+<p id="situacao" class="suave" role="status">Carregando preços…</p>
+<button id="tentar" type="button" hidden>Tentar de novo</button>
+<ul id="resultados" class="resultados"></ul>
+
+<template id="modelo">
+  <li class="cartao resultado">
+    <div class="produto">
+      <strong class="nome"></strong>
+      <span class="suave descricao"></span>
+    </div>
+    <div class="valores">
+      <strong class="preco"></strong>
+      <span class="suave pago"></span>
+    </div>
+    <span class="compra"></span>
+    <span class="suave aviso" hidden>Tamanho estimado pela descrição</span>
+  </li>
+</template>
+
+<footer>
+  <a href="/velocidade">Teste de velocidade</a>
+  <form method="post" action="/sair">
+    <button type="submit" class="link">Sair deste aparelho</button>
+  </form>
+</footer>
+{% endblock %}

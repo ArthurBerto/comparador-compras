@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% block titulo %}Velocidade · Comparador de compras{% endblock %}
 {% block cabeca %}<script src="/static/medir.js" defer></script>{% endblock %}
 {% block conteudo %}
-<h1>Comparador de compras</h1>
+<a class="voltar" href="/">‹ Voltar à busca</a>
+<h1>Teste de velocidade</h1>
 {% if erro %}
 <p class="cartao erro" role="alert">{{ erro }}</p>
 {% else %}
 <p class="cartao">Banco conectado. Notas salvas: {{ total }}</p>
 {% endif %}
 <section class="cartao">
-  <h2>Teste de velocidade</h2>
   <dl>
     <dt>Abrir esta página</dt>
     <dd id="tempo-total">medindo…</dd>
@@ -20,7 +21,4 @@
     <dd>{{ regiao_do_banco }}</dd>
   </dl>
 </section>
-<form method="post" action="/sair">
-  <button type="submit" class="secundario">Sair deste aparelho</button>
-</form>
 {% endblock %}
