@@ -1,4 +1,4 @@
-"""Tela de importação: enviar o PDF, revisar e salvar."""
+"""Tela de importação: enviar o arquivo, revisar e salvar."""
 
 from decimal import Decimal
 
@@ -8,7 +8,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from comparador.formato import decimal, escapar, reais
-from comparador.nfce import ItemLido, NotaInvalida, NotaLida, ler_pdf
+from comparador.nfce import ItemLido, NotaInvalida, NotaLida, ler_html, ler_pdf
 from comparador.notas import (
     NotaDuplicada,
     buscar_loja,
@@ -33,13 +33,17 @@ def mostrar(engine: Engine) -> None:
     # Trocar a chave do campo é a forma de esvaziá-lo depois de salvar.
     envio = st.session_state.setdefault("envio", 0)
     arquivo = st.file_uploader(
-        "PDF da Consulta Completa da NFC-e", type="pdf", key=f"pdf_{envio}"
+        "PDF ou HTML da Consulta Completa da NFC-e",
+        type=["pdf", "html", "htm"],
+        key=f"arquivo_{envio}",
     )
     if arquivo is None:
         return
 
+    origem = "pdf" if arquivo.name.lower().endswith(".pdf") else "html"
+    ler = ler_pdf if origem == "pdf" else ler_html
     try:
-        nota = ler_pdf(arquivo.getvalue())
+        nota = ler(arquivo.getvalue())
     except NotaInvalida as erro:
         st.error(escapar(str(erro)))
         return
@@ -48,10 +52,10 @@ def mostrar(engine: Engine) -> None:
         if nota_existe(sessao, nota.chave_acesso):
             st.warning("Esta nota já foi salva.")
             return
-        _revisar(sessao, nota)
+        _revisar(sessao, nota, origem)
 
 
-def _revisar(sessao: Session, nota: NotaLida) -> None:
+def _revisar(sessao: Session, nota: NotaLida, origem: str) -> None:
     st.subheader("Revisar")
     st.write(
         f"**Data:** {nota.data_emissao:%d/%m/%Y} · **Total:** {reais(nota.valor_total)}"
@@ -106,7 +110,7 @@ def _revisar(sessao: Session, nota: NotaLida) -> None:
                 loja_tipo=loja_tipo,
                 itens=itens,
                 desconto=desconto,
-                origem="pdf",
+                origem=origem,
             )
         except NotaDuplicada:
             st.warning("Esta nota já foi salva.")
