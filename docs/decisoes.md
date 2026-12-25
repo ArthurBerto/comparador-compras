@@ -79,3 +79,26 @@ apenas geram avisos, porque podem ter motivo legítimo, como acréscimos.
 
 A Consulta Completa não mostra o desconto na aba usada. O app sugere a diferença
 entre a soma dos itens e o total da nota, e o usuário confirma.
+
+## 15. Itens apontam para o apelido
+
+O produto e o fator de conversão ficam só no apelido. Corrigir um apelido corrige
+todas as compras ligadas a ele, sem risco de cópias divergentes.
+
+## 16. Apelido identificado por descrição e unidade, sem loja
+
+A mesma descrição pode ser vendida por kg ou por bandeja, com fatores diferentes,
+então a unidade faz parte da identificação. A loja, prevista no plano, foi retirada
+para que cada descrição seja padronizada uma única vez.
+**Custo:** se duas lojas usarem o mesmo texto e unidade para embalagens de tamanhos
+diferentes, o app não as distingue. Se isso ocorrer, a loja pode voltar.
+
+## 17. Sugestões por regras simples
+
+Uma expressão regular encontra o tamanho na descrição ("5KG", "900ML", "12X1L").
+O usuário sempre confere antes de salvar.
+
+## 18. O app confere a versão do banco
+
+O deploy é automático e a migração é manual, então o código pode chegar antes. O
+app compara as versões e avisa, em vez de falhar no meio do uso.

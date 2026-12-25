@@ -3,12 +3,12 @@
 import os
 
 import streamlit as st
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from comparador import tela_importar
+from comparador import tela_importar, tela_notas, tela_produtos
 from comparador.banco import criar_engine
-from comparador.modelos import Nota
+from comparador.modelos import VERSAO_DO_BANCO, Nota
 
 engine_compartilhada = st.cache_resource(criar_engine)
 
@@ -21,6 +21,10 @@ def banco_pronto() -> bool:
         return False
     try:
         with engine_compartilhada().connect() as conexao:
+            versao = conexao.scalar(text("SELECT version_num FROM alembic_version"))
+            if versao != VERSAO_DO_BANCO:
+                st.error("Banco desatualizado: rode o workflow Migrar banco no GitHub.")
+                return False
             total = conexao.scalar(select(func.count(Nota.id)))
     except OperationalError:
         st.error("Não foi possível conectar ao banco. Confira DATABASE_URL.")
@@ -36,4 +40,11 @@ st.set_page_config(page_title="Comparador de compras", page_icon="🛒")
 
 st.title("Comparador de compras")
 if banco_pronto():
-    tela_importar.mostrar(engine_compartilhada())
+    engine = engine_compartilhada()
+    importar, produtos, notas = st.tabs(["Importar", "Produtos", "Notas"])
+    with importar:
+        tela_importar.mostrar(engine)
+    with produtos:
+        tela_produtos.mostrar(engine)
+    with notas:
+        tela_notas.mostrar(engine)

@@ -3,7 +3,8 @@
 Registra notas fiscais (NFC-e de Minas Gerais) e compara, mês a mês, preços e
 quantidades dos itens comprados.
 
-**Situação:** etapa 3 de 6. O app importa notas em PDF, mas ainda não compara meses.
+**Situação:** etapa 4 de 6. O app importa notas em PDF e padroniza os produtos, mas
+ainda não compara meses.
 
 ## Etapas
 
@@ -28,6 +29,20 @@ Os motivos estão em [docs/decisoes.md](docs/decisoes.md).
 
 O app avisa quando os valores não batem e recusa notas canceladas ou já salvas.
 O PDF não é armazenado, e o destinatário (nome e CPF) não é lido.
+
+Para corrigir uma nota já salva, exclua-a na aba **Notas** e importe o PDF de novo.
+
+## Padronizar produtos
+
+Na aba **Produtos**, cada descrição nova recebe uma sugestão. Confira e escolha a
+categoria; na próxima nota, o item é reconhecido sozinho.
+
+- **Produto:** use o mesmo nome para tudo que você quer comparar entre si.
+- **Comparar por:** kg, L ou un.
+- **Fator:** quanto cada unidade vendida contém. Pacote de 5 kg tem fator 5; garrafa
+  de 900 ml, comparada em litros, tem fator 0,9.
+
+Errou? Escolha o item em **Corrigir uma padronização** e refaça.
 
 ## Publicar no Streamlit Community Cloud
 

@@ -7,6 +7,7 @@ import streamlit as st
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from comparador.formato import decimal, escapar, reais
 from comparador.nfce import ItemLido, NotaInvalida, NotaLida, ler_pdf
 from comparador.notas import (
     NotaDuplicada,
@@ -40,7 +41,7 @@ def mostrar(engine: Engine) -> None:
     try:
         nota = ler_pdf(arquivo.getvalue())
     except NotaInvalida as erro:
-        st.error(_escapar(str(erro)))
+        st.error(escapar(str(erro)))
         return
 
     with Session(engine) as sessao:
@@ -53,8 +54,7 @@ def mostrar(engine: Engine) -> None:
 def _revisar(sessao: Session, nota: NotaLida) -> None:
     st.subheader("Revisar")
     st.write(
-        f"**Data:** {nota.data_emissao:%d/%m/%Y} · "
-        f"**Total:** {_reais(nota.valor_total)}"
+        f"**Data:** {nota.data_emissao:%d/%m/%Y} · **Total:** {reais(nota.valor_total)}"
     )
 
     loja = buscar_loja(sessao, nota.cnpj)
@@ -79,7 +79,7 @@ def _revisar(sessao: Session, nota: NotaLida) -> None:
 
     # Esta página do portal não mostra o desconto; a diferença é uma sugestão.
     soma_original = sum(item.valor_total for item in nota.itens)
-    desconto = _decimal(
+    desconto = decimal(
         st.number_input(
             "Desconto (R\\$)",
             min_value=0.0,
@@ -92,14 +92,14 @@ def _revisar(sessao: Session, nota: NotaLida) -> None:
     )
 
     for aviso in conferir(itens, desconto, nota.valor_total):
-        st.warning(_escapar(aviso))
+        st.warning(escapar(aviso))
 
     completo = bool(loja_nome and loja_tipo and itens)
     if not completo:
         st.caption("Para salvar, informe a loja, o tipo e ao menos um item.")
     if st.button("Salvar nota", type="primary", disabled=not completo):
         try:
-            salvar_nota(
+            pendentes = salvar_nota(
                 sessao,
                 nota,
                 loja_nome=loja_nome,
@@ -112,14 +112,15 @@ def _revisar(sessao: Session, nota: NotaLida) -> None:
             st.warning("Esta nota já foi salva.")
             return
         st.session_state["nota_salva"] = (
-            f"Nota de {_escapar(loja_nome)} salva com {len(itens)} itens."
+            f"Nota de {escapar(loja_nome)} salva com {len(itens)} itens. "
+            f"Faltam padronizar: {pendentes} (aba Produtos)."
         )
         st.session_state["envio"] += 1
         st.rerun()
 
 
 def _editar_itens(nota: NotaLida) -> list[ItemLido]:
-    # O editor trabalha com float; _decimal devolve as casas exatas do banco.
+    # O editor trabalha com float; decimal devolve as casas exatas do banco.
     tabela = pd.DataFrame(
         {
             "descricao": [item.descricao for item in nota.itens],
@@ -152,24 +153,10 @@ def _editar_itens(nota: NotaLida) -> list[ItemLido]:
     return [
         ItemLido(
             descricao=linha.descricao,
-            quantidade=_decimal(linha.quantidade, 4),
+            quantidade=decimal(linha.quantidade, 4),
             unidade=linha.unidade,
-            preco_unitario=_decimal(linha.preco_unitario, 4),
-            valor_total=_decimal(linha.valor_total, 2),
+            preco_unitario=decimal(linha.preco_unitario, 4),
+            valor_total=decimal(linha.valor_total, 2),
         )
         for linha in editada.dropna().itertuples()
     ]
-
-
-def _decimal(valor: float, casas: int) -> Decimal:
-    return Decimal(f"{valor:.{casas}f}")
-
-
-def _reais(valor: Decimal) -> str:
-    texto = f"{valor:,.2f}".translate(str.maketrans(",.", ".,"))
-    return f"R\\$ {texto}"
-
-
-def _escapar(texto: str) -> str:
-    """Evita que o Streamlit interprete $ como fórmula matemática."""
-    return texto.replace("$", "\\$")

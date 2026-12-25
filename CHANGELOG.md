@@ -6,6 +6,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Padronização de produtos com categoria, unidade comparável e fator de conversão.
+- Reconhecimento automático de itens já padronizados ao importar uma nota.
+- Lista de notas salvas, com exclusão.
+- Aviso no app quando falta rodar uma migração.
 - Importação de NFC-e de MG em PDF, com revisão dos itens antes de salvar.
 - Avisos quando quantidade, preço, desconto e total não batem.
 - Detecção de chaves de acesso no formato pontuado do portal.
@@ -16,3 +20,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - App Streamlit mínimo.
 - CI com lint, testes e busca por segredos e dados pessoais.
 - Documentação inicial e modelo de variáveis de ambiente.
+
+### Alterado
+
+- Os itens passam a apontar para o apelido, e não mais para o produto. **Exige
+  rodar o workflow Migrar banco.**
+- O apelido passa a ser identificado por descrição e unidade, e vale para todas as
+  lojas.

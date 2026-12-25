@@ -37,6 +37,11 @@ def test_avisa_quando_faltam_as_tabelas(engine, alembic_config):
     assert "Migrar banco" in abrir_app().error[0].value
 
 
+def test_avisa_quando_falta_migracao(engine, alembic_config):
+    command.downgrade(alembic_config, "0001")
+    assert "Banco desatualizado" in abrir_app().error[0].value
+
+
 def test_mostra_banco_conectado(engine):
     assert "Notas salvas: 0" in abrir_app().caption[0].value
 
@@ -54,6 +59,22 @@ def test_importa_revisa_e_recusa_repetida(engine):
     app.button[0].click().run(timeout=30)
     assert not app.exception
     assert "60 itens" in app.success[0].value
+    assert "Faltam padronizar: 60" in app.success[0].value
 
     app.file_uploader[0].upload("nota.pdf", pdf, "application/pdf").run(timeout=30)
     assert "já foi salva" in app.warning[0].value
+
+
+def test_exclui_nota_pela_tela(engine):
+    pdf = (Path(__file__).parent / "fixtures" / "nota.pdf").read_bytes()
+    app = abrir_app()
+    app.file_uploader[0].upload("nota.pdf", pdf, "application/pdf").run(timeout=30)
+    app.selectbox[0].select("supermercado").run(timeout=30)
+    app.button[0].click().run(timeout=30)
+
+    app.selectbox[0].select_index(0).run(timeout=30)
+    assert "54,94" in app.warning[0].value
+    excluir = next(b for b in app.button if b.label == "Excluir definitivamente")
+    excluir.click().run(timeout=30)
+    assert not app.exception
+    assert "Notas salvas: 0" in app.caption[0].value
