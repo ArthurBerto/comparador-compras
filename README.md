@@ -3,21 +3,31 @@
 Registra notas fiscais (NFC-e de Minas Gerais) e compara, mês a mês, preços e
 quantidades dos itens comprados.
 
-**Situação:** etapa 2 de 6. O banco está pronto, mas o app ainda não importa notas.
+**Situação:** etapa 3 de 6. O app importa notas em PDF, mas ainda não compara meses.
 
 ## Etapas
 
 1. Estrutura, CI e app mínimo
 2. Banco de dados e migrações
-3. Importar HTML, revisar e salvar
+3. Importar PDF, revisar e salvar
 4. Apelidos, categorias e conversão de unidades
 5. Comparação mensal (efeito preço × efeito quantidade)
-6. Importar por URL do QR Code e PDF
+6. Importar por URL do QR Code e HTML salvo
 
 ## Tecnologias
 
 Python 3.13, Streamlit, PostgreSQL (Neon) e GitHub Actions.
 Os motivos estão em [docs/decisoes.md](docs/decisoes.md).
+
+## Importar uma nota
+
+1. Abra a nota no portal da SEF-MG, na página **Consulta Completa**, usando o Chrome.
+2. Escolha **Imprimir > Salvar como PDF**.
+3. No app, envie o PDF, escolha o tipo da loja, corrija o que for preciso na tabela
+   e salve.
+
+O app avisa quando os valores não batem e recusa notas canceladas ou já salvas.
+O PDF não é armazenado, e o destinatário (nome e CPF) não é lido.
 
 ## Publicar no Streamlit Community Cloud
 

@@ -30,7 +30,7 @@ Dependências diretas têm versão exata, e as actions são fixadas pelo hash do
 commit, porque uma tag pode ser alterada pelo autor.
 **Custo:** as atualizações são manuais.
 
-## 6. HTML antes de URL e PDF
+## 6. HTML antes de URL e PDF (substituída pela decisão 11)
 
 A consulta pelo QR Code pode exigir captcha, que não será contornado. O HTML
 salvo pelo usuário não depende disso, então é implementado primeiro.
@@ -57,3 +57,25 @@ para não apagar o banco real por engano.
 
 Desde julho de 2026, novos CNPJs podem ter letras nas 12 primeiras posições, e
 elas também aparecem na chave de acesso da nota.
+
+## 11. PDF antes de HTML e URL
+
+A primeira nota real disponível foi um PDF salvo pelo Chrome, com texto legível.
+Começar por ele permitiu validar o leitor com um caso real.
+**Custo:** PDFs de outros navegadores não foram testados, e fotos não funcionam.
+
+## 12. pdfplumber para ler o PDF
+
+Lê as tabelas pela posição das células. Assim, uma descrição quebrada em duas
+linhas não se mistura com os outros campos.
+
+## 13. Na dúvida, recusar ou avisar
+
+Se a numeração dos itens tiver falhas ou um valor vier em formato inesperado, a
+nota é recusada, para não salvar dados errados em silêncio. Diferenças de valor
+apenas geram avisos, porque podem ter motivo legítimo, como acréscimos.
+
+## 14. Desconto sugerido
+
+A Consulta Completa não mostra o desconto na aba usada. O app sugere a diferença
+entre a soma dos itens e o total da nota, e o usuário confirma.

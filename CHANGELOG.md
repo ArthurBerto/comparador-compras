@@ -6,6 +6,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Importação de NFC-e de MG em PDF, com revisão dos itens antes de salvar.
+- Avisos quando quantidade, preço, desconto e total não batem.
+- Detecção de chaves de acesso no formato pontuado do portal.
 - Tabelas de lojas, notas, itens, produtos, apelidos e categorias.
 - Recusa de nota duplicada pelo banco.
 - Workflow manual **Migrar banco**.
