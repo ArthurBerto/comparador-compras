@@ -105,8 +105,9 @@ Nada precisa rodar no seu computador.
 A chave é pedida uma vez por aparelho e vale por 180 dias. Se perder um aparelho, troque
 `CHAVE_DE_ACESSO` e publique de novo: todos serão desconectados.
 
-O site roda em São Paulo (`gru1`, em `vercel.json`). Ele deve ficar na mesma região do
-banco; a página inicial mostra as duas.
+O site roda em Cleveland (`cle1`, em `vercel.json`), a mesma região do banco no Neon
+(`us-east-2`). Se o banco mudar de região, mude também o site; a página inicial mostra
+as duas.
 
 ## Configurar o banco
 
