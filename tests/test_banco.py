@@ -10,6 +10,7 @@ from sqlalchemy import func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from comparador.banco import BancoIndisponivel, conferir_banco
 from comparador.modelos import (
     VERSAO_DO_BANCO,
     Apelido,
@@ -168,3 +169,11 @@ def test_migracao_0002_preserva_notas_salvas(engine, alembic_config):
     with Session(engine) as sessao:
         item = sessao.scalars(select(Nota)).one().itens[0]
         assert (item.descricao_original, item.valor_total) == ("PAO FICTICIO", 10)
+
+
+@pytest.mark.parametrize("versao", ["base", "0001"])
+def test_avisa_quando_falta_migracao(engine, alembic_config, versao):
+    assert conferir_banco(engine) == 0
+    command.downgrade(alembic_config, versao)
+    with pytest.raises(BancoIndisponivel, match="Migrar banco"):
+        conferir_banco(engine)
