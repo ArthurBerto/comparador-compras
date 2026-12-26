@@ -257,3 +257,13 @@ somando todas. Se a marca ficasse no produto, "Leite Itambé" e "Leite Porto Ale
 dois produtos sem comparação entre si.
 **Custo:** se a nota não traz a marca na descrição, marcas diferentes com o mesmo texto não
 podem ser separadas.
+
+## 42. Visual sem depender de outros serviços
+
+As ilustrações são desenhos SVG próprios, em um arquivo de cerca de 11 KB, e a letra
+Figtree (licença OFL) fica no próprio site, com 19 KB. Os dois são guardados no aparelho e
+aparecem sem internet. Fotos de produtos pesariam mais e dependeriam de outro serviço.
+**Custo:** a ilustração é da categoria, e não do produto: banana e tomate usam a mesma.
+
+O verde virou a cor do site, mas "mais barato" continua com ▼ e texto, para não depender
+da cor (decisão 39).

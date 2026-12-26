@@ -30,6 +30,7 @@ Migração para o site:
 Melhorias:
 
 14. Marca separada do produto
+15. Novo visual, com barra lateral, ilustrações e catálogo de produtos
 
 ## Tecnologias
 

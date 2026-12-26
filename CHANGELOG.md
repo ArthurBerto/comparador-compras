@@ -6,6 +6,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Novo visual: barra embaixo no celular e menu na lateral no computador, ilustrações por
+  categoria e números de destaque.
+- **Notas** agrupadas por mês, com o total de cada um e filtro do que falta conferir ou
+  padronizar. A nota aberta parece um cupom e mostra o produto de cada item.
+- **Produtos** com catálogo, busca e filtro por categoria.
+- Filtro por categoria na tela **Buscar**.
 - Marca separada do produto, opcional, com o último preço de cada marca na tela do item.
   **Exige rodar o workflow Migrar banco.**
 - Edição de itens já padronizados.
