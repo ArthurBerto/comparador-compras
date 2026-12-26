@@ -179,3 +179,15 @@ busca e nunca muda preços.
 
 Eles usam o tamanho lido da descrição e levam um aviso. Escondê-los deixaria a busca
 incompleta justamente logo depois de importar uma nota.
+
+## 31. O item abre na mesma página
+
+O histórico vem junto com a lista de preços, então abrir um item não depende da internet.
+O item fica no endereço (`#...`), e o "voltar" do celular retorna à busca.
+**Custo:** a lista fica maior a cada compra. Se pesar, dá para limitar o histórico enviado.
+
+## 32. Preço de hoje comparado por kg, L ou un
+
+Comparar só o valor da prateleira enganaria quando a embalagem muda de tamanho. O tamanho
+já vem preenchido com o da última compra. Diferenças menores que um centavo por kg, L ou
+un contam como preço igual, porque vêm de arredondamento.

@@ -42,6 +42,14 @@ A lista é filtrada a cada letra e aceita parte do nome, sem acentos.
 - **Tamanho estimado pela descrição** indica um item ainda sem padronizar. Confira o
   tamanho antes de confiar no preço por kg ou L.
 
+### Comparar com o preço de hoje
+
+Toque em um item para ver o histórico e o menor preço já pago. Em **Preço de hoje**,
+digite o valor da prateleira e, se for diferente, o tamanho da embalagem. O site compara
+por kg, L ou un com a **última compra**, então vale para embalagens de tamanhos diferentes.
+
+O preço digitado não é salvo.
+
 ## Importar uma nota
 
 1. Abra a nota no portal da SEF-MG, na página **Consulta Completa**, usando o Chrome.

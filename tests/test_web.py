@@ -97,20 +97,32 @@ def test_lista_os_precos(engine, cliente):
     with Session(engine) as sessao:
         popular(sessao)
     itens = {i["nome"]: i for i in cliente.get("/precos.json").json()["itens"]}
-    assert itens["Arroz"] == {
+    arroz = itens["Arroz"]
+    assert arroz.pop("id").isdecimal()
+    assert arroz == {
         "nome": "Arroz",
         "descricoes": ["ARROZ 5KG", "ARROZ 1KG"],
         "unidade": "kg",
         "padronizado": True,
         "busca": "arroz mercearia 5kg 1kg",
-        "ultima": {
-            "data": "2026-01-01",
-            "loja": "Mercado Fictício",
-            "preco": 5.0,
-            "pago": 25.0,
-            "embalagem": 5.0,
-        },
+        "compras": [
+            {
+                "data": "2026-01-01",
+                "loja": "Mercado Fictício",
+                "preco": 5.0,
+                "pago": 25.0,
+                "embalagem": 5.0,
+            },
+            {
+                "data": "2025-12-31",
+                "loja": "Mercado Fictício",
+                "preco": 6.0,
+                "pago": 6.0,
+                "embalagem": 1.0,
+            },
+        ],
     }
+    assert itens["SEM PRODUTO"]["id"] == "SEM PRODUTO|UN"
     assert not itens["SEM PRODUTO"]["padronizado"]
 
 
