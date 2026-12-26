@@ -21,8 +21,8 @@ Migração para o site:
 7. Base no Vercel: acesso, conexão com o banco e teste de velocidade
 8. Busca de preços
 9. Histórico do item e preço de hoje
-10. Uso sem internet e ícone na tela inicial
-11. Importar, revisar e excluir notas
+10. Importar pelo celular, revisar e excluir notas
+11. Uso sem internet e ícone na tela inicial
 12. Produtos e comparação mensal
 13. Desligar o Streamlit
 
@@ -52,23 +52,33 @@ O preço digitado não é salvo.
 
 ## Importar uma nota
 
+### Pelo iPhone, sem PDF
+
+1. Aponte a câmera para o QR Code da nota e abra o link no **Safari**.
+2. Resolva o captcha e espere a lista de itens aparecer.
+3. Toque em **Compartilhar > Salvar nota**.
+
+O atalho **Salvar nota** é criado uma vez, com o passo a passo da tela **Importar**. Ele
+envia ao site a página que você abriu. O captcha continua sendo resolvido por você.
+
+### Por arquivo
+
 1. Abra a nota no portal da SEF-MG, na página **Consulta Completa**, usando o Chrome.
 2. Escolha **Imprimir > Salvar como PDF**. Como alternativa, use `Ctrl+S` com o tipo
-   **Página da Web, completa** e envie só o arquivo `.html`.
-3. No app, envie o arquivo, escolha o tipo da loja, corrija o que for preciso na tabela
-   e salve.
+   **Página da Web, completa** e use só o arquivo `.html`.
+3. Na tela **Importar**, escolha um ou vários arquivos.
 
-O app avisa quando os valores não batem e recusa notas canceladas ou já salvas.
-O arquivo não é armazenado, e o destinatário (nome e CPF) não é lido.
+### Depois de importar
 
-Para corrigir uma nota já salva, exclua-a na aba **Notas** e importe o arquivo de novo.
+A nota é salva como foi lida e a tela **Notas** marca as que têm valores que não batem.
+Abra uma nota para corrigir itens, loja e desconto, ou para excluí-la. Notas canceladas
+ou já salvas são recusadas.
 
-O link do QR Code não pode ser colado no app: o portal pede um captcha antes de
-mostrar a nota, e ele precisa ser resolvido por você, no navegador.
+A página recebida não é armazenada, e o destinatário (nome e CPF) não é lido.
 
 ## Padronizar produtos
 
-Na aba **Produtos**, cada descrição nova recebe uma sugestão. Confira e escolha a
+Na aba **Produtos** do Streamlit, cada descrição nova recebe uma sugestão. Confira e escolha a
 categoria; na próxima nota, o item é reconhecido sozinho.
 
 - **Produto:** use o mesmo nome para tudo que você quer comparar entre si.
@@ -80,7 +90,7 @@ Errou? Escolha o item em **Corrigir uma padronização** e refaça.
 
 ## Comparar meses
 
-Na aba **Comparar**, com notas de um só mês, o app mostra o gasto e o preço médio.
+Na aba **Comparar** do Streamlit, com notas de um só mês, o app mostra o gasto e o preço médio.
 Com dois meses ou mais, mostra a variação dividida em:
 
 - **Efeito preço:** variação do preço × quantidade média dos dois meses.
