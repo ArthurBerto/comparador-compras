@@ -1,4 +1,4 @@
-# Dependências do site (Vercel). As do Streamlit ficam em requirements.txt.
+# O Vercel instala o que está em "dependencies"; o CI soma o requirements-dev.txt.
 [project]
 name = "comparador-compras"
 version = "0.1.0"
