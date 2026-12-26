@@ -1,5 +1,6 @@
 import { dataCurta, filtrar, medida, normalizar, reais } from "./busca.js";
 import { apagarCopia, guardarCopia, lerCopia } from "./copia.js";
+import { criarIlustracao, trocarIlustracao } from "./desenhos.js";
 import { mostrarItem } from "./tela-item.js";
 
 const LIMITE = 50; // cartões na tela; acima disso, é melhor digitar mais
@@ -11,6 +12,7 @@ let atualizando = false;
 let atualizadoEm = 0;
 let rolagem = 0; // posição da lista, para retomá-la ao voltar
 let veioDaLista = false;
+let categoria = null; // null mostra todas
 
 const endereco = (item) => `#${encodeURIComponent(item.id)}`;
 
@@ -22,6 +24,7 @@ function criarCartao(item) {
   };
   const { data, loja, preco, pago, embalagem } = item.compras[0];
   escrever("nome", item.nome);
+  trocarIlustracao(cartao.querySelector(".ilustra"), item.categoria);
   cartao.querySelector(".nome").href = endereco(item);
   if (item.padronizado) escrever("descricao", item.descricoes[0]);
   escrever("compra", `${dataCurta(data)} · ${loja}`);
@@ -45,10 +48,41 @@ function descrever(total) {
 
 function mostrar() {
   if (!itens) return;
-  const achados = filtrar(itens, campo.value);
+  // Ao digitar, a busca vale para tudo: as categorias saem da tela.
+  const lista =
+    categoria === null || normalizar(campo.value)
+      ? itens
+      : itens.filter((item) => (item.categoria ?? "") === categoria);
+  const achados = filtrar(lista, campo.value);
   $("situacao").textContent = descrever(achados.length);
   $("resultados").replaceChildren(...achados.slice(0, LIMITE).map(criarCartao));
   marcarAberto();
+}
+
+function mostrarCategorias() {
+  const nomes = [...new Set(itens.map((item) => item.categoria ?? ""))];
+  // Sem categoria fica por último.
+  nomes.sort((a, b) => !a - !b || a.localeCompare(b, "pt-BR"));
+  if (!nomes.includes(categoria)) categoria = null;
+  const criar = (valor, rotulo, desenho) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.setAttribute("aria-pressed", String(valor === categoria));
+    botao.append(criarIlustracao(desenho), rotulo);
+    botao.addEventListener("click", () => {
+      categoria = valor;
+      for (const outro of $("categorias").children) {
+        outro.setAttribute("aria-pressed", String(outro === botao));
+      }
+      mostrar();
+    });
+    return botao;
+  };
+  $("categorias").replaceChildren(
+    criar(null, "Todos", "todos"),
+    ...nomes.map((nome) => criar(nome, nome || "Sem categoria", nome)),
+  );
+  $("categorias").hidden = nomes.length < 2;
 }
 
 // No computador, destaca na lista o item que está aberto ao lado.
@@ -64,6 +98,7 @@ function usar(texto) {
   const primeiraVez = !itens;
   itens = JSON.parse(texto).itens;
   recebido = texto;
+  mostrarCategorias();
   mostrar();
   // Não troca o item aberto enquanto o preço de hoje está sendo digitado.
   if (primeiraVez || !$("preco-hoje").value) navegar({ manterRolagem: !primeiraVez });

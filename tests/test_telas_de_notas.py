@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from comparador.produtos import Escolha, padronizar
 from web import acesso
 from web.app import app
 from web.comum import engine_compartilhada
+from web.telas_de_notas import agrupar_por_mes
 
 CHAVE = "chave-ficticia-usada-so-nos-testes-123"
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -131,6 +133,36 @@ def test_avisa_quando_os_valores_nao_batem(cliente):
     assert "difere do total da nota em 1,00" in cliente.get("/notas/1").text
 
 
+def test_filtra_as_notas_por_situacao(cliente, sessao):
+    enviar_do_atalho(cliente)
+    enviar_arquivo(cliente, "nota_longa.pdf")
+    certa, errada = sessao.scalars(select(Nota).order_by(Nota.valor_total)).all()
+    errada.valor_total += 5
+    sessao.commit()
+
+    todas = cliente.get("/notas").text
+    assert f"/notas/{certa.id}" in todas
+    assert f"/notas/{errada.id}" in todas
+    conferir = cliente.get("/notas?situacao=conferir").text
+    assert f"/notas/{certa.id}" not in conferir
+    assert f"/notas/{errada.id}" in conferir
+
+
+def test_soma_as_notas_de_cada_mes():
+    def nota(dia, valor):
+        return (Nota(data_emissao=dia, valor_total=valor), [], 0)
+
+    linhas = [
+        nota(date(2026, 2, 3), 10),
+        nota(date(2026, 1, 30), 7),
+        nota(date(2026, 1, 1), 5),
+    ]
+    assert [(mes, soma, len(n)) for mes, soma, n in agrupar_por_mes(linhas)] == [
+        (date(2026, 2, 1), 10, 1),
+        (date(2026, 1, 1), 12, 2),
+    ]
+
+
 def test_item_conhecido_ja_entra_padronizado(cliente, sessao):
     escolha = Escolha("PAO FICTICIO 500G", "PT", "Pão", "Padaria", "kg", 1)
     padronizar(sessao, [escolha])
@@ -157,6 +189,8 @@ def test_corrige_a_nota(cliente, sessao):
     [
         ({"desconto": "abc"}, "Número inválido"),
         ({"loja_nome": " "}, "nome e o tipo da loja"),
+        ({"loja_nome": ""}, "nome e o tipo da loja"),
+        ({"desconto": ""}, "inválido"),
         ({"loja_tipo": "invalido"}, "nome e o tipo da loja"),
         ({"quantidade": ["1", "0", "1"]}, "Item 2: a quantidade"),
         ({"unidade": ["UN", "UN", " "]}, "Item 3"),

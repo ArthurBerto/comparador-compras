@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% import "desenhos.html" as desenhos %}
 {% block titulo %}Quanto paguei?{% endblock %}
 {% block cabeca %}
 <link rel="modulepreload" href="/static/busca.js">
 <link rel="modulepreload" href="/static/copia.js">
+<link rel="modulepreload" href="/static/desenhos.js">
 <link rel="modulepreload" href="/static/preco.js">
 <link rel="modulepreload" href="/static/tela-item.js">
 <script type="module" src="/static/tela-busca.js"></script>
@@ -10,41 +12,62 @@
 {% block conteudo %}
 <div class="paineis">
 <section id="painel-busca" class="painel">
-<h1>Quanto paguei?</h1>
-<p id="atualizacao" class="suave" role="status"></p>
+<header class="abertura">
+  <div>
+    <h1>Quanto paguei?</h1>
+    <p>O último preço de tudo o que você já comprou.</p>
+  </div>
+  {{ desenhos.ilustra("cesta") }}
+</header>
 <div class="topo">
-  <label for="busca">Buscar produto</label>
-  <input id="busca" type="search" placeholder="Ex.: leite" autocomplete="off"
+  <label for="busca" class="so-leitor">Buscar produto</label>
+  {{ desenhos.icone("buscar") }}
+  <input id="busca" type="search" placeholder="Buscar leite, arroz, sabão…" autocomplete="off"
          autocapitalize="none" spellcheck="false" enterkeyhint="search" autofocus>
 </div>
-<p id="situacao" class="suave" role="status">Carregando preços…</p>
+<div id="categorias" class="categorias" role="group" aria-label="Filtrar por categoria" hidden></div>
+<div>
+  <p id="situacao" class="suave" role="status">Carregando preços…</p>
+  <p id="atualizacao" class="suave" role="status"></p>
+</div>
 <button id="tentar" type="button" hidden>Tentar de novo</button>
 <ul id="resultados" class="resultados"></ul>
 </section>
 
 <section id="painel-item" class="painel" aria-labelledby="item-nome" hidden>
-  <a id="voltar" class="voltar" href="#">‹ Voltar à busca</a>
-  <h2 id="item-nome" class="titulo" tabindex="-1"></h2>
-  <p id="item-descricoes" class="suave"></p>
-  <a id="padronizar" hidden>Padronizar este item</a>
-
-  <section id="por-marca" class="cartao pilha" hidden>
-    <h3>Por marca</h3>
-    <div id="marcas" class="marcas"></div>
-  </section>
-
-  <div class="cartao resumo">
+  <a id="voltar" class="voltar" href="#">{{ desenhos.icone("voltar") }}Voltar à busca</a>
+  <header class="vitrine">
+    {{ desenhos.ilustra("") }}
     <div>
-      <span class="suave">Última compra</span>
-      <strong id="ultimo-preco"></strong>
-      <span id="ultimo-onde"></span>
+      <span id="item-categoria" class="selo verde"></span>
+      <h2 id="item-nome" class="titulo" tabindex="-1"></h2>
+      <p id="item-descricoes" class="suave"></p>
+      <a id="padronizar" class="botao" hidden>Padronizar este item</a>
     </div>
-    <div>
-      <span class="suave">Menor preço</span>
-      <strong id="menor-preco"></strong>
-      <span id="menor-onde"></span>
-    </div>
+  </header>
+
+  <div id="por-marca" hidden>
+    <div id="marcas" class="filtros" role="group" aria-label="Filtrar por marca"></div>
   </div>
+
+  <ul class="numeros dois">
+    <li class="cartao numero">
+      {{ desenhos.bola("relogio", "roxo") }}
+      <div>
+        <span class="suave">Última compra</span>
+        <strong id="ultimo-preco"></strong>
+        <span id="ultimo-onde" class="suave"></span>
+      </div>
+    </li>
+    <li class="cartao numero">
+      {{ desenhos.bola("descer", "verde") }}
+      <div>
+        <span class="suave">Menor preço</span>
+        <strong id="menor-preco"></strong>
+        <span id="menor-onde" class="suave"></span>
+      </div>
+    </li>
+  </ul>
 
   <form id="hoje" class="cartao">
     <h3>Preço de hoje</h3>
@@ -91,6 +114,7 @@
 
 <template id="modelo">
   <li class="cartao resultado">
+    {{ desenhos.ilustra("") }}
     <div class="produto">
       <a class="nome"></a>
       <span class="suave descricao"></span>

@@ -1,14 +1,15 @@
 """Importar, listar, corrigir e excluir notas."""
 
+from itertools import groupby
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Form, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from comparador.formato import dinheiro, ler_numero, normalizar, numero
-from comparador.modelos import Nota
+from comparador.modelos import Apelido, Nota, Produto
 from comparador.nfce import ItemLido, NotaInvalida, ler_arquivo
 from comparador.notas import (
     TIPOS_DE_LOJA,
@@ -25,6 +26,12 @@ from web.comum import abrir_sessao, templates
 router = APIRouter()
 
 CAMPOS = ("descricao", "quantidade", "unidade", "preco_unitario", "valor_total")
+CORES = {  # do ícone de cada tipo de loja
+    "supermercado": "amarelo",
+    "acougue": "coral",
+    "hortifruti": "verde",
+    "outro": "roxo",
+}
 
 
 def importar(conteudo: bytes | str) -> dict:
@@ -128,10 +135,40 @@ def diagnosticar(pagina: str, nomes: list[str]) -> str | None:
 
 
 @router.get("/notas")
-def mostrar_notas(request: Request):
+def mostrar_notas(request: Request, situacao: str = ""):
     with abrir_sessao() as sessao:
-        notas = [(nota, conferir_salva(nota)) for nota in listar_notas(sessao)]
-        return templates.TemplateResponse(request, "notas.html", {"notas": notas})
+        linhas = [
+            (nota, conferir_salva(nota), contar_pendentes(nota))
+            for nota in listar_notas(sessao)
+        ]
+        meses = agrupar_por_mes(linhas)
+        conferir = [linha for linha in linhas if linha[1]]
+        padronizar = [linha for linha in linhas if linha[2]]
+        filtradas = {"conferir": conferir, "padronizar": padronizar}
+        dados = {
+            "total": len(linhas),
+            "para_conferir": len(conferir),
+            "para_padronizar": len(padronizar),
+            "situacao": situacao if situacao in filtradas else "",
+            "grupos": agrupar_por_mes(filtradas.get(situacao, linhas)),
+            "cores": CORES,
+        }
+        if meses:
+            dados["ultimo_mes"], dados["gasto_do_mes"], _ = meses[0]
+        return templates.TemplateResponse(request, "notas.html", dados)
+
+
+def contar_pendentes(nota: Nota) -> int:
+    return sum(item.apelido_id is None for item in nota.itens)
+
+
+def agrupar_por_mes(linhas: list[tuple]) -> list[tuple]:
+    """Mês, total pago nele e suas notas. Conta com as notas em ordem de data."""
+    grupos = groupby(linhas, key=lambda linha: linha[0].data_emissao.replace(day=1))
+    return [
+        (mes, sum(nota.valor_total for nota, *_ in notas), notas)
+        for mes, notas in ((mes, list(grupo)) for mes, grupo in grupos)
+    ]
 
 
 @router.get("/notas/{nota_id}")
@@ -153,21 +190,21 @@ def mostrar_nota(request: Request, nota_id: int, salva: bool = False):
                 for linha in nota.itens
             ],
         }
-        return pagina_da_nota(request, nota, digitado, salva=salva)
+        return pagina_da_nota(request, sessao, nota, digitado, salva=salva)
 
 
 @router.post("/notas/{nota_id}")
 def corrigir_nota(
     request: Request,
     nota_id: int,
-    loja_nome: Annotated[str, Form()],
     loja_tipo: Annotated[str, Form()],
-    desconto: Annotated[str, Form()],
     descricao: Annotated[list[str], Form()],
     quantidade: Annotated[list[str], Form()],
     unidade: Annotated[list[str], Form()],
     preco_unitario: Annotated[list[str], Form()],
     valor_total: Annotated[list[str], Form()],
+    loja_nome: Annotated[str, Form()] = "",
+    desconto: Annotated[str, Form()] = "",
 ):
     colunas = (descricao, quantidade, unidade, preco_unitario, valor_total)
     with abrir_sessao() as sessao:
@@ -187,7 +224,7 @@ def corrigir_nota(
                 "desconto": desconto,
                 "itens": itens,
             }
-            return pagina_da_nota(request, nota, digitado, erro=str(erro))
+            return pagina_da_nota(request, sessao, nota, digitado, erro=str(erro))
         editar_nota(sessao, nota, **valores)
     return RedirectResponse(f"/notas/{nota_id}?salva=1", status_code=303)
 
@@ -231,17 +268,27 @@ def validar(loja_nome: str, loja_tipo: str, desconto: str, itens: list[dict]) ->
 
 def pagina_da_nota(
     request: Request,
+    sessao: Session,
     nota: Nota,
     digitado: dict,
     *,
     erro: str | None = None,
     salva: bool = False,
 ):
+    ligados = {item.apelido_id for item in nota.itens}
+    apelidos = sessao.scalars(
+        select(Apelido)
+        .where(Apelido.id.in_(ligados))
+        .options(joinedload(Apelido.produto).joinedload(Produto.categoria))
+    )
     return templates.TemplateResponse(
         request,
         "nota.html",
         {
             "nota": nota,
+            "apelidos": {apelido.id: apelido for apelido in apelidos},
+            "pendentes": contar_pendentes(nota),
+            "cores": CORES,
             "digitado": digitado,
             "tipos": TIPOS_DE_LOJA,
             "avisos": [] if erro else conferir_salva(nota),

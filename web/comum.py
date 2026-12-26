@@ -1,6 +1,7 @@
 """O que as telas do site compartilham: páginas e acesso ao banco."""
 
 import os
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import lru_cache
@@ -12,11 +13,26 @@ from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import Session
 
 from comparador.banco import BancoIndisponivel, criar_engine, traduzir_erros
-from comparador.formato import diferenca, dinheiro
+from comparador.formato import diferenca, dinheiro, normalizar
 
 PASTA = Path(__file__).parent
+DESENHOS = set(
+    re.findall(r'symbol id="([^"]+)"', (PASTA / "static/icones.svg").read_text("utf-8"))
+)
 templates = Jinja2Templates(directory=PASTA / "templates")
-templates.env.filters |= {"dinheiro": dinheiro, "diferenca": diferenca}
+
+
+def escolher_desenho(categoria: str) -> str:
+    """O desenho de "Frios e laticínios" é frios-e-laticinios, em icones.svg."""
+    nome = normalizar(categoria).replace(" ", "-")
+    return nome if nome in DESENHOS else "sem-categoria"
+
+
+templates.env.filters |= {
+    "dinheiro": dinheiro,
+    "diferenca": diferenca,
+    "desenho": escolher_desenho,
+}
 
 # Uma engine por processo, criada só no primeiro uso.
 engine_compartilhada = lru_cache(maxsize=1)(criar_engine)

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager
 
 from comparador.formato import normalizar
 from comparador.modelos import Apelido, Categoria, Item, Produto
@@ -290,6 +290,7 @@ def listar_apelidos(sessao: Session) -> list[Apelido]:
         sessao.scalars(
             select(Apelido)
             .join(Apelido.produto)
+            .options(contains_eager(Apelido.produto).joinedload(Produto.categoria))
             .order_by(Produto.nome_padrao, Apelido.descricao_original)
         )
     )

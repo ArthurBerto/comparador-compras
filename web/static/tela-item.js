@@ -1,4 +1,5 @@
 import { MENORES, dataCurta, medida, reais, separarMedida } from "./busca.js";
+import { trocarIlustracao } from "./desenhos.js";
 import { comparar, lerNumero, menorCompra, pontos, porMarca } from "./preco.js";
 
 const $ = (id) => document.getElementById(id);
@@ -12,6 +13,8 @@ export function mostrarItem(novo) {
   completo = novo;
   item = novo;
   $("item-nome").textContent = item.nome;
+  $("item-categoria").textContent = item.categoria ?? "";
+  trocarIlustracao(document.querySelector(".vitrine .ilustra"), item.categoria);
   $("item-descricoes").textContent = item.padronizado
     ? item.descricoes.join(", ")
     : "Ainda não padronizado: confira o tamanho, estimado pela descrição.";

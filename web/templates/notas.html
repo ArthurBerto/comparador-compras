@@ -1,18 +1,57 @@
 {% extends "base.html" %}
-{% block titulo %}Notas salvas{% endblock %}
+{% import "desenhos.html" as desenhos %}
+{% block titulo %}Notas fiscais{% endblock %}
 {% block conteudo %}
-<h1>Notas salvas</h1>
-<p class="suave">{{ notas | length }} {{ "nota" if notas | length == 1 else "notas" }}</p>
-<ul class="resultados">
-  {% for nota, avisos in notas %}
-  <li class="cartao resultado">
-    <a class="nome" href="/notas/{{ nota.id }}">{{ nota.loja.nome }}</a>
-    <strong class="preco">{{ nota.valor_total | dinheiro }}</strong>
-    <span class="compra">{{ nota.data_emissao.strftime("%d/%m/%Y") }} · {{ nota.itens | length }} {{ "item" if nota.itens | length == 1 else "itens" }}</span>
-    {% if avisos %}<span class="aviso erro">⚠ Os valores não batem: confira</span>{% endif %}
-  </li>
-  {% else %}
-  <li class="cartao">Nenhuma nota ainda. <a href="/importar">Importar a primeira</a></li>
-  {% endfor %}
+<header class="cabecalho">
+  <h1>Notas fiscais</h1>
+  <a class="botao" href="/importar">{{ desenhos.icone("mais") }}Importar</a>
+</header>
+
+{% if not total %}
+<div class="cartao vazio">
+  {{ desenhos.ilustra("cesta") }}
+  <p><strong>Nenhuma nota ainda.</strong> Importe a primeira para começar a comparar preços.</p>
+  <a class="botao" href="/importar">Importar a primeira</a>
+</div>
+{% else %}
+<ul class="numeros">
+  {{ desenhos.numero("dinheiro", "amarelo", "Gasto em " ~ (ultimo_mes | mes), gasto_do_mes | dinheiro) }}
+  {{ desenhos.numero("nota", "roxo", "Notas salvas", total) }}
+  {{ desenhos.numero("alerta" if para_conferir else "certo", "coral" if para_conferir else "verde", "Para conferir", para_conferir) }}
 </ul>
+
+<nav class="filtros" aria-label="Filtrar notas">
+  {% for valor, nome, quantas in [("", "Todas", total), ("conferir", "Para conferir", para_conferir), ("padronizar", "Com itens sem padronizar", para_padronizar)] %}
+  {% if quantas or valor == situacao %}
+  <a href="/notas{% if valor %}?situacao={{ valor }}{% endif %}" {% if valor == situacao %}aria-current="page"{% endif %}>{{ nome }} <span class="conta">{{ quantas }}</span></a>
+  {% endif %}
+  {% endfor %}
+</nav>
+
+{% for mes, soma, notas in grupos %}
+<section class="pilha">
+  <div class="titulo-do-mes">
+    <h2>{{ mes | mes }}</h2>
+    <span class="suave">{{ notas | length }} {{ "nota" if notas | length == 1 else "notas" }} · <strong>{{ soma | dinheiro }}</strong></span>
+  </div>
+  <ul class="notas">
+    {% for nota, avisos, pendentes in notas %}
+    <li class="cartao nota">
+      {{ desenhos.bola("loja", cores[nota.loja.tipo]) }}
+      <a class="nome" href="/notas/{{ nota.id }}">{{ nota.loja.nome }}</a>
+      <span class="suave quando">{{ nota.data_emissao.strftime("%d/%m/%Y") }} · {{ nota.itens | length }} {{ "item" if nota.itens | length == 1 else "itens" }}</span>
+      <strong class="preco">{{ nota.valor_total | dinheiro }}</strong>
+      <span class="situacao {% if not avisos and not pendentes %}certa{% endif %}">
+        {% if avisos %}<span class="selo coral">{{ desenhos.icone("alerta") }}Os valores não batem</span>
+        {% else %}<span class="selo verde">{{ desenhos.icone("certo") }}Confere</span>{% endif %}
+        {% if pendentes %}<span class="selo roxo">{{ pendentes }} sem padronizar</span>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<p class="cartao">Nenhuma nota nesta situação.</p>
+{% endfor %}
+{% endif %}
 {% endblock %}

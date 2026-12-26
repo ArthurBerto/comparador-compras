@@ -1,0 +1,15 @@
+{# Ícones e ilustrações de static/icones.svg. O texto ao lado já diz o que são. #}
+{% macro icone(nome) %}<svg class="icone" aria-hidden="true"><use href="/static/icones.svg#{{ nome }}"/></svg>{% endmacro %}
+{% macro ilustra(categoria) %}<svg class="ilustra" aria-hidden="true"><use href="/static/icones.svg#{{ (categoria or 'sem categoria') | desenho }}"/></svg>{% endmacro %}
+{% macro bola(nome, cor) %}<span class="bola {{ cor }}">{{ icone(nome) }}</span>{% endmacro %}
+
+{% macro numero(nome, cor, rotulo, valor, detalhe="") %}
+<li class="cartao numero">
+  {{ bola(nome, cor) }}
+  <div>
+    <span class="suave">{{ rotulo }}</span>
+    <strong>{{ valor }}</strong>
+    {% if detalhe %}<span class="suave">{{ detalhe }}</span>{% endif %}
+  </div>
+</li>
+{% endmacro %}
