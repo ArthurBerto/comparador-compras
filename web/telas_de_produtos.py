@@ -8,8 +8,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from comparador.busca import normalizar
-from comparador.formato import ler_numero, numero
+from comparador.formato import ler_numero, normalizar, numero
 from comparador.modelos import Apelido, Produto
 from comparador.produtos import (
     CATEGORIAS,
@@ -17,7 +16,9 @@ from comparador.produtos import (
     Escolha,
     PadronizacaoInvalida,
     desfazer,
+    editar,
     listar_apelidos,
+    listar_marcas,
     listar_pendentes,
     padronizar,
 )
@@ -25,7 +26,15 @@ from web.comum import abrir_sessao, templates
 
 router = APIRouter()
 
-CAMPOS = ("descricao", "unidade", "produto", "categoria", "unidade_base", "fator")
+CAMPOS = (
+    "descricao",
+    "unidade",
+    "produto",
+    "marca",
+    "categoria",
+    "unidade_base",
+    "fator",
+)
 POR_PAGINA = 50  # o servidor aceita até mil campos por envio
 MAIOR_FATOR = 1_000_000  # limite da coluna no banco
 
@@ -39,6 +48,7 @@ def mostrar_produtos(request: Request, busca: str = "", salvos: int = 0):
                 "descricao": p.descricao,
                 "unidade": p.unidade,
                 "produto": p.produto,
+                "marca": p.marca or "",
                 "categoria": p.categoria or "",
                 "unidade_base": p.unidade_base,
                 "fator": numero(p.fator),
@@ -55,11 +65,12 @@ def salvar_produtos(
     descricao: Annotated[list[str], Form()],
     unidade: Annotated[list[str], Form()],
     produto: Annotated[list[str], Form()],
+    marca: Annotated[list[str], Form()],
     categoria: Annotated[list[str], Form()],
     unidade_base: Annotated[list[str], Form()],
     fator: Annotated[list[str], Form()],
 ):
-    colunas = (descricao, unidade, produto, categoria, unidade_base, fator)
+    colunas = (descricao, unidade, produto, marca, categoria, unidade_base, fator)
     if len({len(coluna) for coluna in colunas}) != 1:
         raise HTTPException(400)
     linhas = [
@@ -79,14 +90,63 @@ def salvar_produtos(
     return RedirectResponse(f"/produtos?salvos={len(escolhas)}", status_code=303)
 
 
+@router.get("/produtos/{apelido_id}")
+def mostrar_padronizacao(request: Request, apelido_id: int):
+    with abrir_sessao() as sessao:
+        apelido = buscar_apelido(sessao, apelido_id)
+        digitado = {
+            "descricao": apelido.descricao_original,
+            "unidade": apelido.unidade,
+            "produto": apelido.produto.nome_padrao,
+            "marca": apelido.marca or "",
+            "categoria": apelido.produto.categoria.nome,
+            "unidade_base": apelido.produto.unidade_base,
+            "fator": numero(apelido.fator_conversao),
+        }
+        return pagina_de_edicao(request, sessao, apelido, digitado)
+
+
+@router.post("/produtos/{apelido_id}")
+def corrigir_padronizacao(
+    request: Request,
+    apelido_id: int,
+    produto: Annotated[str, Form()] = "",
+    marca: Annotated[str, Form()] = "",
+    categoria: Annotated[str, Form()] = "",
+    unidade_base: Annotated[str, Form()] = "",
+    fator: Annotated[str, Form()] = "",
+):
+    with abrir_sessao() as sessao:
+        apelido = buscar_apelido(sessao, apelido_id)
+        digitado = {
+            # A descrição é a da nota: não muda aqui.
+            "descricao": apelido.descricao_original,
+            "unidade": apelido.unidade,
+            "produto": produto,
+            "marca": marca,
+            "categoria": categoria,
+            "unidade_base": unidade_base,
+            "fator": fator,
+        }
+        try:
+            editar(sessao, apelido, validar(digitado))
+        except PadronizacaoInvalida as erro:
+            return pagina_de_edicao(request, sessao, apelido, digitado, str(erro))
+    return RedirectResponse("/produtos?salvos=1", status_code=303)
+
+
 @router.post("/produtos/{apelido_id}/desfazer")
 def desfazer_produto(apelido_id: int):
     with abrir_sessao() as sessao:
-        apelido = sessao.get(Apelido, apelido_id)
-        if apelido is None:
-            raise HTTPException(404)
-        desfazer(sessao, apelido)
+        desfazer(sessao, buscar_apelido(sessao, apelido_id))
     return RedirectResponse("/produtos", status_code=303)
+
+
+def buscar_apelido(sessao: Session, apelido_id: int) -> Apelido:
+    apelido = sessao.get(Apelido, apelido_id)
+    if apelido is None:
+        raise HTTPException(404)
+    return apelido
 
 
 def validar(linha: dict) -> Escolha:
@@ -124,12 +184,35 @@ def pagina(
                 (produto, [(a, numero(a.fator_conversao)) for a in apelidos])
                 for produto, apelidos in grupos
             ],
-            "produtos": sessao.scalars(select(Produto).order_by(Produto.nome_padrao)),
-            "categorias": CATEGORIAS,
-            "medidas": UNIDADES_BASE,
+            **opcoes(sessao),
             "busca": busca,
             "salvos": salvos,
             "erro": erro,
         },
         status_code=422 if erro else 200,
     )
+
+
+def pagina_de_edicao(
+    request: Request,
+    sessao: Session,
+    apelido: Apelido,
+    digitado: dict,
+    erro: str | None = None,
+):
+    return templates.TemplateResponse(
+        request,
+        "produto.html",
+        {"apelido": apelido, "digitado": digitado, "erro": erro, **opcoes(sessao)},
+        status_code=422 if erro else 200,
+    )
+
+
+def opcoes(sessao: Session) -> dict:
+    """O que os campos do produto oferecem para escolher."""
+    return {
+        "produtos": list(sessao.scalars(select(Produto).order_by(Produto.nome_padrao))),
+        "marcas": listar_marcas(sessao),
+        "categorias": CATEGORIAS,
+        "medidas": UNIDADES_BASE,
+    }

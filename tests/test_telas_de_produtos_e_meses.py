@@ -42,6 +42,7 @@ def linha(**trocas):
         "descricao": "SEM PRODUTO",
         "unidade": "UN",
         "produto": "Sabão",
+        "marca": "Fictex",
         "categoria": "Limpeza",
         "unidade_base": "kg",
         "fator": "0,5",
@@ -56,15 +57,13 @@ def test_padroniza_um_item(cliente, sessao):
     assert "1 sem padronizar" in texto(cliente.get("/produtos"))
     resposta = cliente.post("/produtos", data=linha())
     assert resposta.headers["location"] == "/produtos?salvos=1"
-    assert "1 item padronizado." in texto(cliente.get("/produtos?salvos=1"))
+    assert "1 item salvo." in texto(cliente.get("/produtos?salvos=1"))
 
     apelido = sessao.scalars(
         select(Apelido).where(Apelido.descricao_original == "SEM PRODUTO")
     ).one()
-    assert (apelido.produto.nome_padrao, apelido.fator_conversao) == (
-        "Sabão",
-        Decimal("0.5"),
-    )
+    assert (apelido.produto.nome_padrao, apelido.marca) == ("Sabão", "Fictex")
+    assert apelido.fator_conversao == Decimal("0.5")
     assert not sessao.scalar(select(func.count()).where(Item.apelido_id.is_(None)))
 
 
@@ -119,6 +118,30 @@ def test_desfaz_uma_padronizacao(cliente, sessao):
     assert resposta.headers["location"] == "/produtos"
     assert "2 sem padronizar" in texto(cliente.get("/produtos"))
     assert cliente.post(f"/produtos/{id_}/desfazer").status_code == 404
+
+
+def test_edita_uma_padronizacao(cliente, sessao):
+    popular(sessao)
+    id_ = sessao.scalar(select(Apelido.id).where(Apelido.descricao_original == "CARNE"))
+    endereco = f"/produtos/{id_}"
+    assert endereco in cliente.get("/produtos").text
+    pagina = cliente.get(endereco).text
+    assert 'value="Carne"' in pagina
+
+    dados = {
+        "produto": "Patinho",
+        "marca": "Fictex",
+        "categoria": "Carnes",
+        "unidade_base": "kg",
+        "fator": "1",
+    }
+    erro = cliente.post(endereco, data=dados | {"fator": "x"})
+    assert erro.status_code == 422
+    assert 'value="Patinho"' in erro.text
+    assert cliente.post(endereco, data=dados).status_code == 303
+    pagina = texto(cliente.get("/produtos"))
+    assert "Patinho Carnes · por kg CARNE Fictex · 1 KG = 1 kg" in pagina
+    assert cliente.get("/produtos/9999").status_code == 404
 
 
 # Meses

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { comparar, lerNumero, menorCompra, pontos } from "../web/static/preco.js";
+import { comparar, lerNumero, menorCompra, pontos, porMarca } from "../web/static/preco.js";
 
 test("lê números como são digitados no Brasil", () => {
   assert.equal(lerNumero("5,99"), 5.99);
@@ -62,4 +62,18 @@ test("o gráfico aceita compras com o mesmo preço ou no mesmo dia", () => {
     [160, 65],
     [160, 65],
   ]);
+});
+
+test("mostra a última compra de cada marca, da mais barata à mais cara", () => {
+  const compras = [
+    { marca: "B", preco: 6 },
+    { marca: null, preco: 7 },
+    { marca: "A", preco: 5 },
+    { marca: "B", preco: 4 },
+    { preco: 1 }, // cópia guardada antes de existir marca
+  ];
+  assert.deepEqual(
+    porMarca(compras).map(({ marca, ultima }) => [marca, ultima.preco]),
+    [["A", 5], ["B", 6], ["", 7]],
+  );
 });

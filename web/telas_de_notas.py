@@ -7,8 +7,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from comparador.busca import normalizar
-from comparador.formato import dinheiro, ler_numero, numero
+from comparador.formato import dinheiro, ler_numero, normalizar, numero
 from comparador.modelos import Nota
 from comparador.nfce import ItemLido, NotaInvalida, ler_arquivo
 from comparador.notas import (

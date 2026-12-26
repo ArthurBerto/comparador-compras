@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "campos_do_produto.html" as campos %}
+{% block titulo %}Editar {{ apelido.descricao_original }}{% endblock %}
+{% block cabeca %}<script type="module" src="/static/produtos.js"></script>{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="/produtos">‹ Produtos</a>
+<h1>Editar produto</h1>
+{% if erro %}<p class="cartao erro" role="alert">{{ erro }} Nada foi salvo.</p>{% endif %}
+<form method="post" action="/produtos/{{ apelido.id }}" class="revisao">
+  <fieldset class="cartao linha-produto">
+    <legend>{{ apelido.descricao_original }}</legend>
+    {{ campos.do_produto(digitado, categorias, medidas) }}
+  </fieldset>
+  <button type="submit">Salvar alterações</button>
+</form>
+{{ campos.listas(produtos, marcas) }}
+
+<details class="cartao">
+  <summary>Desfazer a padronização</summary>
+  <form method="post" action="/produtos/{{ apelido.id }}/desfazer" class="pilha">
+    <p>O item volta para a lista dos que faltam padronizar. As notas não mudam.</p>
+    <button type="submit" class="perigo">Desfazer</button>
+  </form>
+</details>
+{% endblock %}

@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% import "campos_do_produto.html" as campos %}
 {% block titulo %}Produtos{% endblock %}
 {% block cabeca %}<script type="module" src="/static/produtos.js"></script>{% endblock %}
 {% block conteudo %}
 <h1>Produtos</h1>
-{% if salvos %}<p class="cartao sucesso" role="status">{{ salvos }} {{ "item padronizado" if salvos == 1 else "itens padronizados" }}.</p>{% endif %}
+{% if salvos %}<p class="cartao sucesso" role="status">{{ salvos }} {{ "item salvo" if salvos == 1 else "itens salvos" }}.</p>{% endif %}
 {% if erro %}<p class="cartao erro" role="alert">{{ erro }} Nada foi salvo.</p>{% endif %}
 
 {% if busca %}
@@ -11,7 +12,8 @@
 {% endif %}
 {% if pendentes %}
 <h2>{{ total }} sem padronizar</h2>
-<p class="suave">Use o mesmo nome para o que você quer comparar entre si. Só os itens com
+<p class="suave">Use o mesmo produto para tudo que você quer comparar entre si, e deixe a marca
+  separada. Só os itens com
   categoria são salvos{% if total > pendentes | length %}; os outros
   {{ total - pendentes | length }} aparecem depois destes{% endif %}.</p>
 <form method="post" action="/produtos" class="revisao">
@@ -20,36 +22,12 @@
     <legend>{{ p.descricao }}</legend>
     <input type="hidden" name="descricao" value="{{ p.descricao }}">
     <input type="hidden" name="unidade" value="{{ p.unidade }}">
-    <label>Produto
-      <input name="produto" value="{{ p.produto }}" list="nomes" required autocomplete="off">
-    </label>
-    <label>Categoria
-      <select name="categoria">
-        <option value="">Escolha</option>
-        {% for categoria in categorias %}
-        <option {% if categoria == p.categoria %}selected{% endif %}>{{ categoria }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>1 {{ p.unidade }} contém
-      <input name="fator" value="{{ p.fator }}" inputmode="decimal" required autocomplete="off">
-    </label>
-    <label>Medida
-      <select name="unidade_base">
-        {% for medida in medidas %}
-        <option {% if medida == p.unidade_base %}selected{% endif %}>{{ medida }}</option>
-        {% endfor %}
-      </select>
-    </label>
+    {{ campos.do_produto(p, categorias, medidas) }}
   </fieldset>
   {% endfor %}
   <button type="submit" class="fixo">Salvar itens com categoria</button>
 </form>
-<datalist id="nomes">
-  {% for produto in produtos %}
-  <option value="{{ produto.nome_padrao }}" data-categoria="{{ produto.categoria.nome }}"></option>
-  {% endfor %}
-</datalist>
+{{ campos.listas(produtos, marcas) }}
 {% else %}
 <p class="cartao">Nenhum item para padronizar.</p>
 {% endif %}
@@ -66,10 +44,8 @@
         {% for apelido, fator in apelidos %}
         <li class="apelido">
           <span>{{ apelido.descricao_original }}
-            <span class="suave">1 {{ apelido.unidade }} = {{ fator }} {{ produto.unidade_base }}</span></span>
-          <form method="post" action="/produtos/{{ apelido.id }}/desfazer">
-            <button type="submit" class="link" aria-label="Desfazer {{ apelido.descricao_original }}">Desfazer</button>
-          </form>
+            <span class="suave">{% if apelido.marca %}{{ apelido.marca }} · {% endif %}1 {{ apelido.unidade }} = {{ fator }} {{ produto.unidade_base }}</span></span>
+          <a href="/produtos/{{ apelido.id }}" aria-label="Editar {{ apelido.descricao_original }}">Editar</a>
         </li>
         {% endfor %}
       </ul>

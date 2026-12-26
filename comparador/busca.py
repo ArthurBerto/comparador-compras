@@ -1,7 +1,5 @@
 """Lista de preços pagos, com o texto usado para encontrar cada item."""
 
-import re
-import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -9,6 +7,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from comparador.formato import normalizar
 from comparador.modelos import Apelido, Categoria, Item, Loja, Nota, Produto
 from comparador.produtos import sugerir
 
@@ -82,6 +81,7 @@ class Compra:
     preco: Decimal  # por kg, L ou un
     pago: Decimal  # por unidade vendida: o preço da prateleira
     embalagem: Decimal  # quantos kg, L ou un há em cada unidade vendida
+    marca: str | None = None
 
 
 @dataclass
@@ -98,22 +98,16 @@ class ItemPago:
 
     @property
     def texto_de_busca(self) -> str:
-        """Nome, categoria e descrições, com as abreviações por extenso."""
+        """Nome, categoria, marcas e descrições, com as abreviações por extenso."""
+        marcas = [compra.marca for compra in self.compras if compra.marca]
         texto = normalizar(
-            " ".join([self.nome, self.categoria or "", *self.descricoes])
+            " ".join([self.nome, self.categoria or "", *marcas, *self.descricoes])
         )
         extenso = (ABREVIACOES.get(palavra, "") for palavra in texto.split())
         # dict.fromkeys remove as palavras repetidas e mantém a ordem.
         return " ".join(
             dict.fromkeys(normalizar(f"{texto} {' '.join(extenso)}").split())
         )
-
-
-def normalizar(texto: str) -> str:
-    """Sem acentos, maiúsculas ou pontuação. A busca na tela faz o mesmo."""
-    decomposto = unicodedata.normalize("NFD", texto.lower())
-    sem_acentos = "".join(c for c in decomposto if not unicodedata.combining(c))
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", sem_acentos).split())
 
 
 def listar_precos(sessao: Session) -> list[ItemPago]:
@@ -128,6 +122,7 @@ def listar_precos(sessao: Session) -> list[ItemPago]:
             Nota.data_emissao,
             Loja.nome.label("loja"),
             Apelido.fator_conversao,
+            Apelido.marca,
             Produto.id.label("produto_id"),
             Produto.nome_padrao,
             Produto.unidade_base,
@@ -167,6 +162,7 @@ def listar_precos(sessao: Session) -> list[ItemPago]:
                 preco=linha.valor_total / (linha.quantidade * fator),
                 pago=linha.preco_unitario,
                 embalagem=fator,
+                marca=linha.marca,
             )
         )
     return list(itens.values())

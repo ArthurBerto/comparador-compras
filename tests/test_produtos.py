@@ -12,7 +12,9 @@ from comparador.produtos import (
     Escolha,
     PadronizacaoInvalida,
     desfazer,
+    editar,
     listar_apelidos,
+    listar_marcas,
     listar_pendentes,
     padronizar,
     sugerir,
@@ -113,3 +115,114 @@ def test_desfazer_devolve_itens_para_pendentes(sessao, nota):
 
     assert [p.descricao for p in listar_pendentes(sessao)] == [ARROZ.descricao]
     assert sessao.scalars(select(Produto.nome_padrao)).all() == ["Banana"]
+
+
+# Marcas
+
+LEITE = Escolha(
+    "LTE INT ITAFICT 1L", "UN", "Leite integral", "Bebidas", "L", Decimal(1), "Itafict"
+)
+OUTRO_LEITE = replace(
+    LEITE, descricao="LTE INT PORTO FICTICIO 1L", marca="Porto Fictício"
+)
+MARCAS = ["Itafict", "Porto Fictício", "Coca-Fict"]
+
+
+@pytest.mark.parametrize(
+    ("descricao", "produto", "marca"),
+    [
+        ("LTE INT ITAFICT 1L", "Lte int", "Itafict"),
+        ("QJO PORTO FICTICIO KG", "Qjo kg", "Porto Fictício"),
+        ("QJO MUSS PORTO FICT", "Qjo muss", "Porto Fictício"),  # cortada na nota
+        ("QJO MUSS PORTO FICT 1KG", "Qjo muss porto fict", None),  # inteira
+        ("PORTO VELHO", "Porto velho", None),
+        ("COCA FICT 2L", "Coca fict", "Coca-Fict"),
+        ("BANANA", "Banana", None),
+    ],
+)
+def test_separa_a_marca_do_nome(descricao, produto, marca):
+    escolha = sugerir(descricao, "UN", MARCAS)
+    assert (escolha.produto, escolha.marca) == (produto, marca)
+
+
+def comprar(sessao, nota, *descricoes):
+    item = nota.itens[0]
+    itens = [replace(item, descricao=d, unidade="UN") for d in descricoes]
+    salvar(sessao, replace(nota, itens=itens))
+
+
+def test_reconhece_o_produto_com_outra_marca(sessao, nota):
+    queijo = Escolha(
+        "QJO PORTO FICTICIO",
+        "KG",
+        "Queijo",
+        "Frios",
+        "kg",
+        Decimal(1),
+        "Porto Fictício",
+    )
+    padronizar(sessao, [LEITE, queijo])
+    comprar(sessao, nota, "LTE INT PORTO FICTICIO 1L")
+    (pendente,) = listar_pendentes(sessao)
+    assert pendente == OUTRO_LEITE
+
+
+def test_mesma_marca_com_outra_grafia_nao_se_repete(sessao):
+    padronizar(sessao, [LEITE, replace(LEITE, descricao="OUTRO", marca=" ITAFICT ")])
+    assert listar_marcas(sessao) == ["Itafict"]
+
+
+@pytest.mark.parametrize("marca", [None, "", "  ", "-"])
+def test_marca_e_opcional(sessao, marca):
+    padronizar(sessao, [replace(LEITE, marca=marca)])
+    assert listar_marcas(sessao) == []
+
+
+# Editar
+
+
+def apelido(sessao, descricao):
+    return next(a for a in listar_apelidos(sessao) if a.descricao_original == descricao)
+
+
+def test_editar_junta_marcas_em_um_produto(sessao, nota):
+    antigo = replace(OUTRO_LEITE, produto="Leite porto ficticio", marca=None)
+    padronizar(sessao, [LEITE, antigo])
+    comprar(sessao, nota, antigo.descricao)
+    editar(sessao, apelido(sessao, antigo.descricao), OUTRO_LEITE)
+
+    assert sessao.scalars(select(Produto.nome_padrao)).all() == ["Leite integral"]
+    assert listar_marcas(sessao) == ["Itafict", "Porto Fictício"]
+    assert listar_pendentes(sessao) == []
+
+
+def test_editar_nome_e_categoria_vale_para_o_produto_todo(sessao):
+    padronizar(sessao, [LEITE, OUTRO_LEITE])
+    novo = replace(
+        LEITE, produto="LEITE INTEGRAL", categoria="Outros", fator=Decimal(2)
+    )
+    editar(sessao, apelido(sessao, LEITE.descricao), novo)
+    (produto,) = sessao.scalars(select(Produto)).all()
+    assert (produto.nome_padrao, produto.categoria.nome) == ("LEITE INTEGRAL", "Outros")
+    assert apelido(sessao, LEITE.descricao).fator_conversao == 2
+    assert apelido(sessao, OUTRO_LEITE.descricao).fator_conversao == 1
+
+
+def test_editar_corrige_a_grafia_da_marca_em_todos(sessao):
+    padronizar(sessao, [LEITE, replace(LEITE, descricao="OUTRO")])
+    editar(sessao, apelido(sessao, "OUTRO"), replace(LEITE, marca="Itafíct"))
+    assert listar_marcas(sessao) == ["Itafíct"]
+
+
+def test_editar_nao_mistura_medidas(sessao):
+    padronizar(sessao, [LEITE, OUTRO_LEITE])
+    por_caixa = replace(LEITE, unidade_base="un")
+    with pytest.raises(PadronizacaoInvalida, match="medidos em L"):
+        editar(sessao, apelido(sessao, LEITE.descricao), por_caixa)
+
+
+def test_editar_para_nome_que_so_muda_o_acento_de_outro(sessao):
+    acucar = Escolha("A", "UN", "Açúcar", "Mercearia", "kg", Decimal(1))
+    padronizar(sessao, [acucar, replace(acucar, descricao="B", produto="Acucar")])
+    editar(sessao, apelido(sessao, "B"), acucar)
+    assert sessao.scalars(select(Produto.nome_padrao)).all() == ["Açúcar"]
