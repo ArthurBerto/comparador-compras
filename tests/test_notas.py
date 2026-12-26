@@ -11,7 +11,6 @@ from comparador.notas import (
     NotaDuplicada,
     conferir,
     excluir_nota,
-    nota_existe,
     salvar_nota,
 )
 
@@ -35,9 +34,7 @@ def salvar(sessao, nota, **campos):
 
 
 def test_salva_nota_revisada(sessao, nota):
-    assert not nota_existe(sessao, nota.chave_acesso)
     salvar(sessao, nota)
-    assert nota_existe(sessao, nota.chave_acesso)
 
     salva = sessao.scalars(select(Nota)).one()
     assert salva.loja.nome == "Mercado Fictício"

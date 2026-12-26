@@ -1,4 +1,4 @@
-"""Site do comparador. Substituirá o Streamlit aos poucos."""
+"""Site do comparador de compras."""
 
 import hashlib
 import mimetypes

@@ -4,18 +4,9 @@ import re
 from decimal import Decimal
 
 
-def decimal(valor: float, casas: int) -> Decimal:
-    return Decimal(f"{valor:.{casas}f}")
-
-
 def dinheiro(valor: Decimal) -> str:
     sinal = "−" if valor < 0 else ""
     return sinal + f"R$ {abs(valor):,.2f}".translate(str.maketrans(",.", ".,"))
-
-
-def reais(valor: Decimal) -> str:
-    """Valor em reais para o Streamlit."""
-    return escapar(dinheiro(valor))
 
 
 def numero(valor: Decimal, casas: int = 0) -> str:
@@ -37,8 +28,3 @@ def ler_numero(texto: str) -> Decimal:
     if not re.fullmatch(r"[0-9]{1,8}(\.[0-9]{1,6})?", limpo):
         raise ValueError(f"Número inválido: {texto}")
     return Decimal(limpo)
-
-
-def escapar(texto: str) -> str:
-    """Evita que o Streamlit interprete $ como fórmula matemática."""
-    return texto.replace("$", "\\$")
