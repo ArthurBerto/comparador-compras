@@ -1,5 +1,6 @@
 """Testes do leitor com notas fictícias, geradas por tests/fixtures/gerar_notas.js."""
 
+import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -159,8 +160,10 @@ def test_resumo_desconta_so_uma_vez():
 
 def test_resumo_acha_a_chave_no_link_do_qr_code():
     chave = ler_resumo().chave_acesso
+    separada = " ".join(re.findall("....", chave))  # como aparece na página
     nota = ler_resumo(
-        ("3126 0100 0000 0000 0000 6500 1000 0000 0110 0000 0004", "16"),  # gitleaks:allow
+        ("Chave de acesso", ""),
+        (separada, "16"),
         ("</html>", f"</html> https://portal.exemplo/qrcode.xhtml?p={chave}|2|1|1|AB"),
     )
     assert nota.chave_acesso == chave
