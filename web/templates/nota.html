@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}Nota de {{ nota.loja.nome }}{% endblock %}
+{% macro campo(nome, rotulo, valor, numerico=false) %}
+<label>{{ rotulo }}
+  <input name="{{ nome }}" value="{{ valor }}" required autocomplete="off"
+         {% if numerico %}inputmode="decimal"{% endif %}>
+</label>
+{% endmacro %}
+{% block conteudo %}
+<a class="voltar" href="/notas">‹ Notas</a>
+<h1>{{ nota.loja.nome }}</h1>
+<p>{{ nota.data_emissao.strftime("%d/%m/%Y") }} · Total: <strong>{{ nota.valor_total | dinheiro }}</strong></p>
+
+{% if salva %}<p class="cartao sucesso" role="status">Alterações salvas.</p>{% endif %}
+{% if erro %}<p class="cartao erro" role="alert">{{ erro }}</p>{% endif %}
+{% if avisos %}
+<ul class="cartao erro lista">
+  {% for aviso in avisos %}<li>⚠ {{ aviso }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+<form method="post" action="/notas/{{ nota.id }}" class="revisao">
+  <fieldset class="cartao linha-loja">
+    <legend>Loja e desconto</legend>
+    {{ campo("loja_nome", "Loja (vale para todas as notas dela)", digitado.loja_nome) }}
+    <label>Tipo
+      <select name="loja_tipo">
+        {% for tipo, nome in tipos.items() %}
+        <option value="{{ tipo }}" {% if tipo == digitado.loja_tipo %}selected{% endif %}>{{ nome }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {{ campo("desconto", "Desconto (R$)", digitado.desconto, true) }}
+  </fieldset>
+  {% for item in digitado["itens"] %}
+  <fieldset class="cartao linha-item">
+    <legend>Item {{ loop.index }}</legend>
+    {{ campo("descricao", "Descrição", item.descricao) }}
+    {{ campo("quantidade", "Quantidade", item.quantidade, true) }}
+    {{ campo("unidade", "Unidade", item.unidade) }}
+    {{ campo("preco_unitario", "Preço (R$)", item.preco_unitario, true) }}
+    {{ campo("valor_total", "Total (R$)", item.valor_total, true) }}
+  </fieldset>
+  {% endfor %}
+  <button type="submit">Salvar alterações</button>
+</form>
+
+<details class="cartao">
+  <summary>Excluir esta nota</summary>
+  <form method="post" action="/notas/{{ nota.id }}/excluir" class="pilha">
+    <p>A nota e seus itens saem do histórico de preços. Os produtos padronizados
+      continuam valendo.</p>
+    <button type="submit" class="perigo">Excluir nota</button>
+  </form>
+</details>
+{% endblock %}

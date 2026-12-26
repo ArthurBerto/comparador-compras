@@ -28,6 +28,17 @@ def chave_correta(digitada: str) -> bool:
     )
 
 
+def chave_de_envio() -> str:
+    """Chave do atalho do iPhone. Só permite enviar notas, não ver nada do site."""
+    return _assinar(chave_configurada() or "", "envio-de-notas")
+
+
+def envio_autorizado(digitada: str) -> bool:
+    return chave_configurada() is not None and hmac.compare_digest(
+        digitada.strip().encode(), chave_de_envio().encode()
+    )
+
+
 def _assinar(chave: str, validade: str) -> str:
     return hmac.new(
         chave.encode(), f"{COOKIE}:{validade}".encode(), hashlib.sha256

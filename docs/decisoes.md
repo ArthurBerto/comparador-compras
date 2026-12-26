@@ -191,3 +191,26 @@ O item fica no endereço (`#...`), e o "voltar" do celular retorna à busca.
 Comparar só o valor da prateleira enganaria quando a embalagem muda de tamanho. O tamanho
 já vem preenchido com o da última compra. Diferenças menores que um centavo por kg, L ou
 un contam como preço igual, porque vêm de arredondamento.
+
+## 33. Atalho do iPhone envia a página aberta
+
+O usuário abre a nota no Safari e resolve o captcha; o atalho envia ao site a página que
+já está na tela. Isso elimina o PDF sem contornar o captcha (decisão 22).
+O atalho usa uma chave própria, que só permite enviar notas: se ela vazar, ninguém vê os
+dados. A página recebida, que pode ter o CPF, é lida na memória e descartada.
+**Custo:** o atalho é criado à mão, uma vez, e só funciona no Safari.
+
+## 34. Salvar primeiro, revisar depois
+
+No site, a nota é salva ao ser enviada, para cadastrar muitas em sequência. Os dados vêm
+do portal, e não de uma foto, então erros são raros. Os avisos da decisão 13 continuam: a
+lista marca as notas em que os valores não batem, e tudo pode ser corrigido ou excluído.
+O tipo da loja é sugerido pelo nome.
+
+## 35. Leitura do resumo da nota
+
+A página do QR Code não mostra o preço unitário, que é calculado (total ÷ quantidade). O
+leitor confere o número de itens com o rodapé, a chave pelo dígito verificador e a data
+pelo mês gravado na chave. Se algo faltar, a nota é recusada com o motivo.
+**Custo:** a tabela de itens foi conferida com uma captura de tela real, mas não o topo
+da página. Se o nome da loja não for encontrado, entra o CNPJ, que pode ser corrigido.

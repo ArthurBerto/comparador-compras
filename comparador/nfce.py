@@ -1,4 +1,8 @@
-"""Leitura da NFC-e de MG (página "Consulta Completa" do portal da SEF)."""
+"""Leitura da NFC-e de MG, nas duas páginas do portal da SEF.
+
+- Consulta Completa: tem todos os campos e é a usada nos PDFs.
+- Resumo: a página que abre pelo QR Code, logo depois do captcha.
+"""
 
 import re
 from dataclasses import dataclass
@@ -6,9 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
 
-import pdfplumber
 from bs4 import BeautifulSoup
-from pdfplumber.utils.exceptions import PdfminerException
 
 COLUNAS_ITENS = [
     "Número",
@@ -18,6 +20,14 @@ COLUNAS_ITENS = [
     "Valor Unitário",
     "Valor(R$)",
 ]
+
+
+ITEM_DO_RESUMO = re.compile(
+    r"(?P<descricao>.+?) ?\( ?Código: ?\w* ?\) ?"
+    r"Qtde total de [íi]tens: ?(?P<quantidade>[\d.]+) "
+    r"UN: ?(?P<unidade>\S+) "
+    r"Valor total R\$: ?(?P<total>R\$ ?[\d.,]+)"
+)
 
 
 class NotaInvalida(ValueError):
@@ -45,7 +55,18 @@ class NotaLida:
     itens: list[ItemLido]
 
 
+def ler_arquivo(conteudo: bytes) -> tuple[NotaLida, str]:
+    """Lê um PDF ou HTML, reconhecido pelo conteúdo, e devolve também a origem."""
+    if conteudo.lstrip().startswith(b"%PDF"):
+        return ler_pdf(conteudo), "pdf"
+    return ler_html(conteudo), "html"
+
+
 def ler_pdf(conteudo: bytes) -> NotaLida:
+    # Importada só aqui porque é pesada: assim não atrasa a abertura da busca.
+    import pdfplumber
+    from pdfplumber.utils.exceptions import PdfminerException
+
     try:
         with pdfplumber.open(BytesIO(conteudo)) as pdf:
             texto = "\n".join(pagina.extract_text() for pagina in pdf.pages)
@@ -78,14 +99,119 @@ def ler_html(conteudo: bytes) -> NotaLida:
         linhas = [linha for linha in linhas if linha]
         if linhas:
             tabelas.append(linhas)
-    return _montar_nota(pagina.get_text("\n"), tabelas)
+    texto = pagina.get_text("\n")
+    completa = any(tabela[0] == COLUNAS_ITENS for tabela in tabelas)
+    itens = [] if completa else _ler_itens_do_resumo(tabelas)
+    return (
+        _montar_resumo(texto, tabelas, itens) if itens else _montar_nota(texto, tabelas)
+    )
+
+
+def _ler_itens_do_resumo(tabelas: list) -> list[ItemLido]:
+    """Cada linha traz: descrição, "Qtde total de ítens: 1.000", "UN: PT" e o total."""
+    itens = []
+    for linha in (linha for tabela in tabelas for linha in tabela):
+        achado = ITEM_DO_RESUMO.fullmatch(" ".join(linha))
+        if not achado:
+            continue
+        quantidade = _ler_quantidade(achado["quantidade"])
+        total = _ler_reais(achado["total"])
+        if not quantidade:
+            raise NotaInvalida(f"Quantidade inválida em {achado['descricao']}.")
+        itens.append(
+            ItemLido(
+                descricao=achado["descricao"],
+                quantidade=quantidade,
+                unidade=achado["unidade"],
+                # O resumo não mostra o preço unitário.
+                preco_unitario=(total / quantidade).quantize(Decimal("0.0001")),
+                valor_total=total,
+            )
+        )
+    return itens
+
+
+def _montar_resumo(texto: str, tabelas: list, itens: list[ItemLido]) -> NotaLida:
+    linhas, texto = texto, _limpar(texto)
+    if re.search(r"\bCANCELADA\b", texto, re.IGNORECASE):
+        raise NotaInvalida("A nota está cancelada.")
+
+    rodape = re.search(r"tens:? (\d+) Valor total R\$:? ([\d.,]+)", texto)
+    if not rodape or int(rodape[1]) != len(itens):
+        raise NotaInvalida("Não consegui ler todos os itens da nota.")
+    total = _ler_total(rodape[2])
+    desconto = re.search(r"\bDescontos?(?: R\$)?:? ([\d.,]+)", texto, re.IGNORECASE)
+    # Se o total é a soma dos itens, o desconto ainda não foi abatido.
+    if desconto and total == sum(item.valor_total for item in itens):
+        total -= _ler_total(desconto[1])
+
+    chave = _achar_chave(texto)
+    return NotaLida(
+        chave_acesso=chave,
+        cnpj=chave[6:20],
+        loja_nome=_achar_loja(linhas, tabelas, chave[6:20]),
+        data_emissao=_achar_data(texto, chave),
+        valor_total=total,
+        itens=itens,
+    )
+
+
+def _ler_total(texto: str) -> Decimal:
+    """No rodapé do resumo, o total usa ponto decimal: "1024.00"."""
+    if re.fullmatch(r"\d+\.\d{2}", texto):
+        return Decimal(texto)
+    return _ler_reais(f"R$ {texto}")
+
+
+def _achar_chave(texto: str) -> str:
+    """A chave tem dígito verificador, então dá para achá-la em qualquer lugar."""
+    # O portal separa a chave com espaços ou com pontos, barras e hifens. O "(?=" testa
+    # cada posição do texto, mesmo que um número qualquer venha logo antes da chave.
+    separador = r"[ ./-]?"
+    formato = rf"(?<!\d)(?=(\d(?:{separador}[0-9A-Z]){{43}})(?![0-9A-Z]))"
+    for candidata in re.findall(formato, texto):
+        chave = re.sub(r"[ ./-]", "", candidata)
+        if chave_valida(chave):
+            return chave
+    raise NotaInvalida("Não encontrei a chave de acesso nesta página.")
+
+
+def _achar_data(texto: str, chave: str) -> date:
+    """Usa a data que combina com o ano e o mês gravados na chave de acesso.
+
+    Pode haver mais de uma, como emissão e autorização: a emissão é a primeira.
+    """
+    datas = {
+        _ler_data(achada) for achada in re.findall(r"\b\d{2}/\d{2}/\d{4}\b", texto)
+    }
+    do_mes = [data for data in datas if f"{data:%y%m}" == chave[2:6]]
+    if not do_mes:
+        raise NotaInvalida("Não encontrei a data de emissão nesta página.")
+    return min(do_mes)
+
+
+def _achar_loja(texto: str, tabelas: list, cnpj: str) -> str:
+    try:
+        return _valor(tabelas, "CNPJ", "Nome / Razão Social")
+    except NotaInvalida:
+        pass
+    # No topo do resumo, o nome vem logo antes do CNPJ. Conferir o número evita
+    # confundir a loja com o destinatário, que nunca é lido.
+    linhas = [_limpar(linha) for linha in texto.splitlines() if linha.strip()]
+    for i, linha in enumerate(linhas):
+        antes, _, depois = " ".join(linhas[i : i + 2]).partition("CNPJ")
+        if "CNPJ" in linha and re.sub(r"[^0-9A-Z]", "", depois).startswith(cnpj):
+            nome = antes.strip() or (linhas[i - 1] if i else "")
+            if nome:
+                return nome
+    return f"CNPJ {cnpj}"  # dá para corrigir o nome depois de salvar
 
 
 def _montar_nota(texto: str, tabelas: list) -> NotaLida:
     if "Chave de acesso" not in texto:
         raise NotaInvalida(
-            "Não reconheci uma NFC-e de MG neste arquivo. Abra a Consulta Completa no "
-            "Chrome e use Imprimir > Salvar como PDF. Fotos não funcionam."
+            "Não reconheci uma NFC-e de MG. Abra a nota no portal da SEF-MG, espere a "
+            "lista de itens aparecer e envie de novo. Fotos não funcionam."
         )
     if not re.search(r"Situação atual:\s*AUTORIZADA\b", texto):
         raise NotaInvalida("A nota não está com a situação AUTORIZADA.")

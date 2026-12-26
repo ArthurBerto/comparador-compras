@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 
 from tests.dados import popular
 from web import acesso
-from web.app import app, engine_compartilhada, regiao_do_banco
+from web.app import app, regiao_do_banco
+from web.comum import engine_compartilhada
 
 CHAVE = "chave-ficticia-usada-so-nos-testes-123"
 

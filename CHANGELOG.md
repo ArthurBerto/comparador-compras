@@ -6,6 +6,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Importação pelo iPhone, sem PDF: um atalho envia a página aberta pelo QR Code.
+- Leitura do resumo da nota, a página que abre pelo QR Code.
+- Envio de vários arquivos de uma vez, lista, correção e exclusão de notas no site.
+- Mais abreviações reconhecidas na busca, como "CH", "QJO MUSS" e "NECT".
 - Tela do item no site, com histórico, menor preço já pago e comparação com o preço de
   hoje, em R$ e em porcentagem.
 - Busca de preços na tela inicial do site: filtra a cada letra, ignora acentos e
@@ -33,6 +37,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Alterado
 
+- No site, a nota é salva ao ser enviada, e a revisão é feita depois.
 - O teste de velocidade do site passou para uma página própria.
 - Os itens passam a apontar para o apelido, e não mais para o produto. **Exige
   rodar o workflow Migrar banco.**
