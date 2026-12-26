@@ -1,5 +1,7 @@
 """Site do comparador. Substituirá o Streamlit aos poucos."""
 
+import hashlib
+import mimetypes
 import os
 import re
 import time
@@ -13,6 +15,30 @@ from comparador.banco import BancoIndisponivel, conferir_banco
 from comparador.busca import ItemPago, listar_precos
 from web import acesso, telas_de_notas
 from web.comum import PASTA, abrir_sessao, templates, usar_banco
+
+# Guardados no aparelho para abrir sem internet. Os ícones PNG só servem à instalação.
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+ARQUIVOS_DO_APARELHO = [
+    "/",
+    "/sem-internet",
+    *(
+        f"/static/{arquivo.name}"
+        for arquivo in sorted((PASTA / "static").iterdir())
+        if arquivo.suffix != ".png"
+    ),
+]
+# Muda sempre que uma página, um script ou um estilo muda.
+VERSAO_DO_SITE = hashlib.sha256(
+    b"".join(
+        arquivo.read_bytes()
+        for pasta in ("static", "templates")
+        for arquivo in sorted((PASTA / pasta).iterdir())
+    )
+).hexdigest()[:12]
+
+# O atalho do iPhone não tem o cookie: /api/notas confere a chave de envio.
+# O navegador não aceita um desvio para o login em /sw.js, que não tem dados.
+SEM_LOGIN = ("/entrar", "/api/notas", "/sw.js")
 
 CABECALHOS = {
     "Content-Security-Policy": (
@@ -37,8 +63,7 @@ async def proteger(request: Request, call_next):
     A regra vale por padrão: uma página nova já nasce protegida.
     """
     caminho = request.url.path
-    # O atalho do iPhone não tem o cookie: /api/notas confere a chave de envio.
-    publico = caminho in ("/entrar", "/api/notas") or caminho.startswith("/static/")
+    publico = caminho in SEM_LOGIN or caminho.startswith("/static/")
     if publico or acesso.cookie_valido(request.cookies.get(acesso.COOKIE)):
         resposta = await call_next(request)
     else:
@@ -93,6 +118,23 @@ def pagina_de_login(request: Request, erro: str | None = None, status: int = 200
 def busca(request: Request):
     """Só a estrutura da página, sem esperar o banco. Os preços vêm em seguida."""
     return templates.TemplateResponse(request, "busca.html")
+
+
+@app.get("/sem-internet")
+def sem_internet(request: Request):
+    """Guardada no aparelho e mostrada quando uma tela não abre."""
+    return templates.TemplateResponse(request, "sem_internet.html")
+
+
+@app.get("/sw.js")
+def service_worker(request: Request):
+    """Fica na raiz porque só controla os endereços abaixo de onde está."""
+    return templates.TemplateResponse(
+        request,
+        "sw.js",
+        {"versao": VERSAO_DO_SITE, "arquivos": ARQUIVOS_DO_APARELHO},
+        media_type="text/javascript",
+    )
 
 
 @app.get("/precos.json")

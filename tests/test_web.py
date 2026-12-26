@@ -1,10 +1,12 @@
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from tests.dados import popular
 from web import acesso
-from web.app import app, regiao_do_banco
+from web.app import ARQUIVOS_DO_APARELHO, VERSAO_DO_SITE, app, regiao_do_banco
 from web.comum import engine_compartilhada
 
 CHAVE = "chave-ficticia-usada-so-nos-testes-123"
@@ -170,3 +172,26 @@ def test_mostra_so_a_regiao_do_banco(monkeypatch):
 
 def test_estilo_abre_sem_login(visitante):
     assert visitante.get("/static/estilo.css").status_code == 200
+
+
+def test_aparelho_guarda_o_que_a_busca_precisa(cliente):
+    sw = cliente.get("/sw.js")
+    assert sw.headers["content-type"].startswith("text/javascript")
+    assert f'"site-{VERSAO_DO_SITE}"' in sw.text
+    assert "&#" not in sw.text
+    for endereco in ARQUIVOS_DO_APARELHO:
+        assert f'"{endereco}"' in sw.text
+        assert cliente.get(endereco).status_code == 200
+    # Tudo o que a página inicial carrega precisa estar guardado.
+    usados = re.findall(r'(?:href|src)="(/static/[^"]+)"', cliente.get("/").text)
+    assert {u for u in usados if not u.endswith(".png")} <= set(ARQUIVOS_DO_APARELHO)
+
+
+def test_instalacao_nao_exige_login_nem_guarda_dados(visitante):
+    assert visitante.get("/sw.js").status_code == 200
+    assert "/precos.json" not in ARQUIVOS_DO_APARELHO
+    manifesto = visitante.get("/static/app.webmanifest")
+    assert manifesto.headers["content-type"] == "application/manifest+json"
+    for icone in manifesto.json()["icons"]:
+        assert visitante.get(icone["src"]).status_code == 200
+    assert visitante.get("/static/icone-180.png").status_code == 200

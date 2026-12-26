@@ -6,6 +6,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Busca e preço de hoje funcionam sem internet, com os últimos preços guardados no
+  aparelho e a data deles na tela.
+- Ícone na tela inicial do celular.
 - Importação pelo iPhone, sem PDF: um atalho envia a página aberta pelo QR Code.
 - Leitura do resumo da nota, a página que abre pelo QR Code.
 - Envio de vários arquivos de uma vez, lista, correção e exclusão de notas no site.

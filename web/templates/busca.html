@@ -2,6 +2,7 @@
 {% block titulo %}Quanto paguei?{% endblock %}
 {% block cabeca %}
 <link rel="modulepreload" href="/static/busca.js">
+<link rel="modulepreload" href="/static/copia.js">
 <link rel="modulepreload" href="/static/preco.js">
 <link rel="modulepreload" href="/static/tela-item.js">
 <script type="module" src="/static/tela-busca.js"></script>
@@ -10,6 +11,7 @@
 <div class="paineis">
 <section id="painel-busca" class="painel">
 <h1>Quanto paguei?</h1>
+<p id="atualizacao" class="suave" role="status"></p>
 <div class="topo">
   <label for="busca">Buscar produto</label>
   <input id="busca" type="search" placeholder="Ex.: leite" autocomplete="off"
@@ -98,7 +100,7 @@
 
 <footer>
   <a href="/velocidade">Teste de velocidade</a>
-  <form method="post" action="/sair">
+  <form id="sair" method="post" action="/sair">
     <button type="submit" class="link">Sair deste aparelho</button>
   </form>
 </footer>

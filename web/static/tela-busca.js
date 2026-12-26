@@ -1,10 +1,14 @@
 import { dataCurta, filtrar, medida, normalizar, reais } from "./busca.js";
+import { apagarCopia, guardarCopia, lerCopia } from "./copia.js";
 import { mostrarItem } from "./tela-item.js";
 
 const LIMITE = 50; // cartões na tela; acima disso, é melhor digitar mais
 const $ = (id) => document.getElementById(id);
 const campo = $("busca");
 let itens = null;
+let recebido = null; // texto da lista na tela, para saber se algo mudou
+let atualizando = false;
+let atualizadoEm = 0;
 let rolagem = 0; // posição da lista, para retomá-la ao voltar
 let veioDaLista = false;
 
@@ -55,29 +59,67 @@ function marcarAberto() {
   }
 }
 
+function usar(texto) {
+  if (texto === recebido) return;
+  const primeiraVez = !itens;
+  itens = JSON.parse(texto).itens;
+  recebido = texto;
+  mostrar();
+  // Não troca o item aberto enquanto o preço de hoje está sendo digitado.
+  if (primeiraVez || !$("preco-hoje").value) navegar({ manterRolagem: !primeiraVez });
+}
+
+const momento = (instante) =>
+  new Date(instante).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+// Sempre ocupa uma linha, para a lista não pular sob o dedo.
+function avisar(texto) {
+  $("atualizacao").textContent = texto;
+}
+
+const LIMITE_DE_ESPERA = 20_000; // com sinal fraco, melhor avisar do que esperar
+
+// Mostra na hora os preços salvos no aparelho e busca os novos em seguida.
 async function carregar() {
+  if (atualizando) return;
+  atualizando = true;
   $("tentar").hidden = true;
-  $("situacao").textContent = "Carregando preços…";
+  const copia = await lerCopia();
+  if (copia && !itens) usar(copia.texto);
+  const salvaEm = atualizadoEm || copia?.salvaEm;
+  if (itens) avisar(`Preços de ${momento(salvaEm)}. Atualizando…`);
+  else $("situacao").textContent = "Carregando preços…";
   try {
-    const resposta = await fetch("/precos.json");
+    const resposta = await fetch("/precos.json", {
+      signal: AbortSignal.timeout(LIMITE_DE_ESPERA),
+    });
     if (resposta.redirected) return location.assign("/entrar"); // acesso vencido
-    const dados = await resposta.json();
-    if (!resposta.ok) throw new Error(dados.erro);
-    itens = dados.itens;
-    mostrar();
-    navegar();
+    const texto = await resposta.text();
+    if (!resposta.ok) throw new Error(JSON.parse(texto).erro);
+    usar(texto);
+    atualizadoEm = Date.now();
+    avisar("Preços atualizados.");
+    await guardarCopia(texto);
   } catch (erro) {
     // Sem internet, fetch lança TypeError, com uma mensagem em inglês; uma resposta
     // que não é JSON lança SyntaxError.
     const conhecido = erro.constructor === Error && erro.message;
-    $("situacao").textContent =
-      conhecido || "Não foi possível carregar os preços. Confira a internet.";
+    if (itens) {
+      const motivo = conhecido || "Sem internet ou sinal fraco.";
+      avisar(`${motivo} Preços de ${momento(salvaEm)}.`);
+    } else {
+      $("situacao").textContent =
+        conhecido || "Não foi possível carregar os preços. Confira a internet.";
+    }
+    $("tentar").className = itens ? "link" : ""; // discreto se já há preços na tela
     $("tentar").hidden = false;
+  } finally {
+    atualizando = false;
   }
 }
 
 // O item aberto fica no endereço (#...), então o "voltar" do celular funciona.
-function navegar() {
+function navegar({ manterRolagem = false } = {}) {
   if (!itens) return;
   const item = itens.find((candidato) => endereco(candidato) === location.hash);
   document.body.classList.toggle("com-item", Boolean(item));
@@ -85,9 +127,10 @@ function navegar() {
   marcarAberto();
   if (item) {
     mostrarItem(item);
+    if (manterRolagem) return;
     scrollTo(0, 0);
     $("item-nome").focus({ preventScroll: true });
-  } else {
+  } else if (!manterRolagem) {
     veioDaLista = false;
     scrollTo(0, rolagem);
   }
@@ -104,11 +147,30 @@ $("voltar").addEventListener("click", (evento) => {
   if (veioDaLista) history.back();
   else location.hash = "";
 });
-addEventListener("hashchange", navegar);
+addEventListener("hashchange", () => navegar());
 campo.addEventListener("input", mostrar);
 // O botão "buscar" do teclado só o fecha, para liberar a tela.
 campo.addEventListener("keydown", (evento) => {
   if (evento.key === "Enter") campo.blur();
 });
 $("tentar").addEventListener("click", carregar);
+$("sair").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  await apagarCopia();
+  evento.target.submit();
+});
+
+// Aberto pelo ícone, o site fica na memória: ao voltar para ele, busca preços novos.
+const UM_MINUTO = 60_000;
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && Date.now() - atualizadoEm > UM_MINUTO) carregar();
+});
+addEventListener("online", carregar);
+
 carregar();
+
+// Sem isto, só não abre offline. O update() evita que o navegador adie a versão nova.
+navigator.serviceWorker
+  ?.register("/sw.js")
+  .then((registro) => registro.update())
+  .catch(() => {});
