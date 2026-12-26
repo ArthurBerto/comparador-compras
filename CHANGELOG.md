@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Tela do item no site, com histórico, menor preço já pago e comparação com o preço de
+  hoje, em R$ e em porcentagem.
 - Busca de preços na tela inicial do site: filtra a cada letra, ignora acentos e
   reconhece abreviações das notas.
 - Base do novo site no Vercel, com chave de acesso, tema claro e escuro e teste de
