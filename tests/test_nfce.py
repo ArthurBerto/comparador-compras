@@ -13,6 +13,7 @@ from comparador.nfce import (
     _ler_quantidade,
     _ler_reais,
     chave_valida,
+    ler_arquivo,
     ler_html,
     ler_pdf,
 )
@@ -123,3 +124,68 @@ def test_recusa_html_cancelado_ou_de_outra_pagina():
         ler_html(html.replace("AUTORIZADA", "CANCELADA").encode())
     with pytest.raises(NotaInvalida, match="Não reconheci"):
         ler_html(b"<html><p>Outra pagina</p></html>")
+
+
+def ler_resumo(*trocas):
+    pagina = (FIXTURES / "resumo.html").read_text()
+    for antes, depois in trocas:
+        assert antes in pagina
+        pagina = pagina.replace(antes, depois)
+    return ler_html(pagina.encode())
+
+
+def test_le_o_resumo_do_qr_code():
+    nota = ler_resumo()
+    assert nota.chave_acesso == ler("nota.pdf").chave_acesso
+    assert nota.loja_nome == "MERCADO FICTICIO LTDA"
+    assert nota.data_emissao == date(2026, 1, 15)
+    assert nota.valor_total == Decimal("1024.00")
+    assert "PESSOA" not in repr(nota)
+
+    pao, queijo, chocolate = nota.itens
+    assert (pao.descricao, pao.unidade) == ("PAO FICTICIO 500G", "PT")
+    assert (pao.quantidade, pao.preco_unitario) == (2, Decimal("8.58"))
+    assert queijo.descricao == "QJO MUSS FICTICIO (FATIADO)"
+    assert (queijo.quantidade, queijo.preco_unitario) == (Decimal("0.216"), 30)
+    assert chocolate.valor_total == Decimal("1000.36")
+
+
+def test_resumo_desconta_so_uma_vez():
+    com_desconto = "1024.00</strong></div><div>Descontos R$ <b>4,00</b></div><div><b>"
+    assert ler_resumo(("1024.00", com_desconto)).valor_total == 1020
+    liquido = com_desconto.replace("1024.00", "1020.00")
+    assert ler_resumo(("1024.00", liquido)).valor_total == 1020
+
+
+def test_resumo_acha_a_chave_no_link_do_qr_code():
+    chave = ler_resumo().chave_acesso
+    nota = ler_resumo(
+        ("3126 0100 0000 0000 0000 6500 1000 0000 0110 0000 0004", "16"),  # gitleaks:allow
+        ("</html>", f"</html> https://portal.exemplo/qrcode.xhtml?p={chave}|2|1|1|AB"),
+    )
+    assert nota.chave_acesso == chave
+
+
+def test_resumo_sem_nome_da_loja_usa_o_cnpj():
+    nota = ler_resumo(("00.000.000/0000-00", "11.111.111/1111-11"))
+    assert nota.loja_nome == "CNPJ 00000000000000"
+
+
+@pytest.mark.parametrize(
+    ("antes", "depois", "erro"),
+    [
+        ("<strong>3</strong>", "<strong>4</strong>", "todos os itens"),
+        ("0000 0004", "0000 0005", "chave de acesso"),
+        ("15/01/2026", "15/02/2026", "data de emissão"),
+        ("Consumidor:", "Situação: Cancelada", "cancelada"),
+        ("0.216", "0.000", "Quantidade inválida"),
+    ],
+)
+def test_resumo_recusa_leitura_incompleta(antes, depois, erro):
+    with pytest.raises(NotaInvalida, match=erro):
+        ler_resumo((antes, depois))
+
+
+def test_reconhece_o_arquivo_pelo_conteudo():
+    for nome, origem in (("nota.pdf", "pdf"), ("nota.html", "html")):
+        assert ler_arquivo((FIXTURES / nome).read_bytes())[1] == origem
