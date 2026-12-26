@@ -35,6 +35,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - CI com lint, testes e busca por segredos e dados pessoais.
 - Documentação inicial e modelo de variáveis de ambiente.
 
+### Corrigido
+
+- O atalho do iPhone funciona mesmo que o corretor troque "pagina" por "Página", e as
+  mensagens de erro dizem o que ajustar nele.
+
 ### Alterado
 
 - No site, a nota é salva ao ser enviada, e a revisão é feita depois.

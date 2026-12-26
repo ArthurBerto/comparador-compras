@@ -28,8 +28,8 @@
       <li>No app <strong>Atalhos</strong>, crie um atalho chamado
         <strong>Salvar nota</strong>. Nos detalhes, ative <strong>Mostrar na Folha de
         Compartilhamento</strong> e aceite só <strong>Páginas web do Safari</strong>.</li>
-      <li>Adicione a ação <strong>Executar JavaScript em Página da Web</strong> e troque
-        o texto por:
+      <li>Adicione a ação <strong>Executar JavaScript em Página da Web</strong> .
+        <strong>Apague todo o exemplo</strong> que vem nela e cole:
         <span class="copiar"><code>completion(document.documentElement.outerHTML + " " + location.href);</code>
         <button type="button" class="secundario">Copiar</button></span></li>
       <li>Adicione <strong>Obter Conteúdo da URL</strong>, com este endereço:
@@ -38,7 +38,8 @@
       <li>Nessa ação, escolha o método <strong>POST</strong> e o corpo
         <strong>JSON</strong>, com dois campos de <strong>Texto</strong>:
         <ul>
-          <li><code>pagina</code>: o <strong>Resultado do JavaScript</strong></li>
+          <li><code>pagina</code>: toque no valor e escolha a variável
+            <strong>Resultado do JavaScript</strong></li>
           <li><code>chave</code>: a chave de envio abaixo
             <span class="copiar"><code>{{ chave_de_envio }}</code>
             <button type="button" class="secundario">Copiar</button></span></li>

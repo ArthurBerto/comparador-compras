@@ -85,10 +85,25 @@ def test_chave_de_envio_nao_abre_o_site(visitante):
     assert visitante.get("/notas").status_code == 303
 
 
-def test_atalho_explica_a_pagina_errada(visitante):
-    resposta = enviar_do_atalho(visitante, "<html>captcha</html>")
+def test_atalho_aceita_os_nomes_trocados_pelo_corretor(visitante):
+    dados = {"Chave": acesso.chave_de_envio(), "Página": RESUMO}
+    resposta = visitante.post("/api/notas", json=dados)
+    assert resposta.text.startswith("Nota salva")
+
+
+@pytest.mark.parametrize(
+    ("dados", "explicacao"),
+    [
+        ({"pag": RESUMO}, "Campos recebidos: chave, pag."),
+        ({"pagina": "https://portal.exemplo"}, "só um texto de 22 caracteres"),
+        ({"pagina": "<HTML>captcha</HTML>"}, "Resolva o captcha"),
+    ],
+)
+def test_atalho_diz_o_que_ajustar(visitante, dados, explicacao):
+    chave = {"chave": acesso.chave_de_envio()}
+    resposta = visitante.post("/api/notas", json=chave | dados)
     assert resposta.status_code == 422
-    assert "Não reconheci" in resposta.text
+    assert explicacao in resposta.text
 
 
 def test_mesma_nota_por_caminhos_diferentes_nao_duplica(cliente, sessao):

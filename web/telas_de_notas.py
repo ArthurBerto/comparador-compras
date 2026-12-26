@@ -7,6 +7,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from comparador.busca import normalizar
 from comparador.formato import dinheiro, ler_numero, numero
 from comparador.modelos import Nota
 from comparador.nfce import ItemLido, NotaInvalida, ler_arquivo
@@ -27,7 +28,7 @@ router = APIRouter()
 CAMPOS = ("descricao", "quantidade", "unidade", "preco_unitario", "valor_total")
 
 
-def importar(conteudo: bytes) -> dict:
+def importar(conteudo: bytes | str) -> dict:
     """Lê e salva uma nota. O resultado serve à tela e ao atalho do iPhone."""
     try:
         lida, origem = ler_arquivo(conteudo)
@@ -87,16 +88,43 @@ def receber_arquivo(arquivo: UploadFile):
 @router.post("/api/notas", response_class=PlainTextResponse)
 def receber_do_atalho(dados: Annotated[dict, Body()]):
     """Recebe a página aberta no Safari. Responde em texto, que o iPhone mostra."""
-    if not acesso.envio_autorizado(str(dados.get("chave", ""))):
+    # O corretor do iPhone troca "pagina" por "Página": os dois nomes valem.
+    campos = {normalizar(nome): str(valor) for nome, valor in dados.items()}
+    if not acesso.envio_autorizado(campos.get("chave", "")):
         return PlainTextResponse(
             "Chave de envio incorreta. Copie de novo na tela Importar.", 401
         )
-    resultado = importar(str(dados.get("pagina", "")).encode())
+    pagina = campos.get("pagina", "")
+    if problema := diagnosticar(pagina, list(dados)):
+        return PlainTextResponse(problema, 422)
+    # Como texto, e não bytes: a codificação declarada na página já não vale aqui.
+    resultado = importar(pagina)
     linhas = [resultado["mensagem"], *resultado.get("avisos", [])]
     if resultado["situacao"] == "conferir":
         linhas.append("Confira a nota no site.")
     return PlainTextResponse(
         "\n".join(linhas), 422 if resultado["situacao"] == "erro" else 200
+    )
+
+
+def diagnosticar(pagina: str, nomes: list[str]) -> str | None:
+    """Explica o que ajustar no atalho quando a página da nota não chegou."""
+    if not pagina.strip():
+        return (
+            "O atalho não enviou a página. Em Obter Conteúdo da URL, confira o campo "
+            f"pagina. Campos recebidos: {', '.join(nomes)[:100]}."
+        )
+    if "Chave de acesso" in pagina:
+        return None
+    if "<html" not in pagina.lower():
+        return (
+            f"O atalho enviou só um texto de {len(pagina)} caracteres, e não a página. "
+            "Na ação do JavaScript, apague o exemplo e cole o código da tela Importar. "
+            "No campo pagina, escolha o Resultado do JavaScript."
+        )
+    return (
+        "A página chegou, mas sem a nota. Resolva o captcha, espere a lista de itens "
+        "aparecer e envie de novo."
     )
 
 

@@ -22,11 +22,12 @@ COLUNAS_ITENS = [
 ]
 
 
+# Os espaços podem ser quebras de linha: a página chega como tabela ou como texto.
 ITEM_DO_RESUMO = re.compile(
-    r"(?P<descricao>.+?) ?\( ?Código: ?\w* ?\) ?"
-    r"Qtde total de [íi]tens: ?(?P<quantidade>[\d.]+) "
-    r"UN: ?(?P<unidade>\S+) "
-    r"Valor total R\$: ?(?P<total>R\$ ?[\d.,]+)"
+    r"(?P<descricao>\S[^\n]*?)\s*\(\s*Código:\s*\w*\s*\)\s*"
+    r"Qtde total de [íi]tens:\s*(?P<quantidade>[\d.]+)\s+"
+    r"UN:\s*(?P<unidade>\S+)\s+"
+    r"Valor total R\$:\s*(?P<total>R\$\s*[\d.,]+)"
 )
 
 
@@ -55,9 +56,9 @@ class NotaLida:
     itens: list[ItemLido]
 
 
-def ler_arquivo(conteudo: bytes) -> tuple[NotaLida, str]:
+def ler_arquivo(conteudo: bytes | str) -> tuple[NotaLida, str]:
     """Lê um PDF ou HTML, reconhecido pelo conteúdo, e devolve também a origem."""
-    if conteudo.lstrip().startswith(b"%PDF"):
+    if isinstance(conteudo, bytes) and conteudo.lstrip().startswith(b"%PDF"):
         return ler_pdf(conteudo), "pdf"
     return ler_html(conteudo), "html"
 
@@ -80,7 +81,8 @@ def ler_pdf(conteudo: bytes) -> NotaLida:
     return _montar_nota(texto, tabelas)
 
 
-def ler_html(conteudo: bytes) -> NotaLida:
+def ler_html(conteudo: bytes | str) -> NotaLida:
+    """Aceita também o texto puro do resumo, sem as marcações da página."""
     pagina = BeautifulSoup(conteudo, "html.parser")
     # Em telas pequenas, tabelas do PrimeFaces repetem o título dentro da célula.
     for oculto in pagina.select("script, style, .ui-column-title"):
@@ -101,21 +103,22 @@ def ler_html(conteudo: bytes) -> NotaLida:
             tabelas.append(linhas)
     texto = pagina.get_text("\n")
     completa = any(tabela[0] == COLUNAS_ITENS for tabela in tabelas)
-    itens = [] if completa else _ler_itens_do_resumo(tabelas)
+    itens = [] if completa else _ler_itens_do_resumo(texto, tabelas)
     return (
         _montar_resumo(texto, tabelas, itens) if itens else _montar_nota(texto, tabelas)
     )
 
 
-def _ler_itens_do_resumo(tabelas: list) -> list[ItemLido]:
+def _ler_itens_do_resumo(texto: str, tabelas: list) -> list[ItemLido]:
     """Cada linha traz: descrição, "Qtde total de ítens: 1.000", "UN: PT" e o total."""
+    linhas = (" ".join(linha) for tabela in tabelas for linha in tabela)
+    achados = [
+        achado for linha in linhas if (achado := ITEM_DO_RESUMO.fullmatch(linha))
+    ]
     itens = []
-    for linha in (linha for tabela in tabelas for linha in tabela):
-        achado = ITEM_DO_RESUMO.fullmatch(" ".join(linha))
-        if not achado:
-            continue
+    for achado in achados or ITEM_DO_RESUMO.finditer(texto):
         quantidade = _ler_quantidade(achado["quantidade"])
-        total = _ler_reais(achado["total"])
+        total = _ler_reais(_limpar(achado["total"]))
         if not quantidade:
             raise NotaInvalida(f"Quantidade inválida em {achado['descricao']}.")
         itens.append(

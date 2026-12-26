@@ -6,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 
 from comparador.nfce import (
     COLUNAS_ITENS,
@@ -151,6 +152,24 @@ def test_le_o_resumo_do_qr_code():
     assert chocolate.valor_total == Decimal("1000.36")
 
 
+def test_le_o_resumo_como_texto_puro():
+    pagina = BeautifulSoup((FIXTURES / "resumo.html").read_text(), "html.parser")
+    pagina.script.decompose()
+    assert ler_html(pagina.get_text("\n")) == ler_resumo()
+    em_linhas = re.sub(
+        r"\s*\n\s*(?=\(|Qtde total de ítens:|UN:|Valor total R\$:)",
+        "\t",
+        pagina.get_text("\n"),
+    )
+    assert ler_html(em_linhas) == ler_resumo()
+
+
+def test_texto_ignora_a_codificacao_declarada_na_pagina():
+    pagina = (FIXTURES / "resumo.html").read_text()
+    pagina = pagina.replace('charset="utf-8"', 'charset="iso-8859-1"')
+    assert ler_html(pagina) == ler_resumo()
+
+
 def test_resumo_desconta_so_uma_vez():
     com_desconto = "1024.00</strong></div><div>Descontos R$ <b>4,00</b></div><div><b>"
     assert ler_resumo(("1024.00", com_desconto)).valor_total == 1020
@@ -170,7 +189,7 @@ def test_resumo_acha_a_chave_no_link_do_qr_code():
 
 
 def test_resumo_sem_nome_da_loja_usa_o_cnpj():
-    nota = ler_resumo(("00.000.000/0000-00", "11.111.111/1111-11"))
+    nota = ler_resumo(("00000000000000</a>", "11111111111111</a>"))
     assert nota.loja_nome == "CNPJ 00000000000000"
 
 
