@@ -39,7 +39,7 @@
     <li class="cartao nota">
       {{ desenhos.bola("loja", cores[nota.loja.tipo]) }}
       <a class="nome" href="/notas/{{ nota.id }}">{{ nota.loja.nome }}</a>
-      <span class="suave quando">{{ nota.data_emissao.strftime("%d/%m/%Y") }} · {{ nota.itens | length }} {{ "item" if nota.itens | length == 1 else "itens" }}</span>
+      <span class="suave quando">{{ nota.data_emissao.strftime("%d/%m/%Y") }} · {{ nota.itens | length }} {{ "item" if nota.itens | length == 1 else "itens" }}{% if nota.origem == "digitada" %} · digitada{% endif %}</span>
       <strong class="preco">{{ nota.valor_total | dinheiro }}</strong>
       <span class="situacao {% if not avisos and not pendentes %}certa{% endif %}">
         {% if avisos %}<span class="selo coral">{{ desenhos.icone("alerta") }}Os valores não batem</span>

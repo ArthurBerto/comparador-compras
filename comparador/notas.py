@@ -1,5 +1,6 @@
 """Conferência e gravação de notas."""
 
+from dataclasses import replace
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -26,7 +27,11 @@ TOLERANCIA = Decimal("0.01")  # lojas podem arredondar ou truncar os centavos
 
 
 class NotaDuplicada(Exception):
-    """A chave de acesso já está no banco."""
+    """A nota já está no banco."""
+
+    def __init__(self, nota: Nota):
+        super().__init__(nota.id)
+        self.nota = nota
 
 
 def conferir(
@@ -48,8 +53,41 @@ def conferir(
     return avisos
 
 
-def buscar_loja(sessao: Session, cnpj: str) -> Loja | None:
-    return sessao.scalar(select(Loja).where(Loja.cnpj == cnpj))
+def buscar_loja(sessao: Session, cnpj: str | None, nome: str) -> Loja | None:
+    """Procura pelo CNPJ e, se um dos lados não o tiver, pelo nome."""
+    if cnpj:
+        loja = sessao.scalar(select(Loja).where(Loja.cnpj == cnpj))
+        if loja:
+            return loja
+    lojas = sessao.scalars(select(Loja).order_by(Loja.id))
+    return next(
+        (
+            loja
+            for loja in lojas
+            if not (cnpj and loja.cnpj) and normalizar(loja.nome) == normalizar(nome)
+        ),
+        None,
+    )
+
+
+def buscar_repetida(sessao: Session, nota: NotaLida, loja: Loja | None) -> Nota | None:
+    """A mesma chave ou, se uma das duas não tem chave, a mesma compra."""
+    if nota.chave_acesso:
+        repetida = sessao.scalar(
+            select(Nota).where(Nota.chave_acesso == nota.chave_acesso)
+        )
+        if repetida:
+            return repetida
+    if loja is None:
+        return None
+    mesma_compra = select(Nota).where(
+        Nota.loja == loja,
+        Nota.data_emissao == nota.data_emissao,
+        Nota.valor_total == nota.valor_total,
+    )
+    if nota.chave_acesso:
+        mesma_compra = mesma_compra.where(Nota.chave_acesso.is_(None))
+    return sessao.scalar(mesma_compra.limit(1))
 
 
 def sugerir_tipo(loja_nome: str) -> str:
@@ -94,11 +132,13 @@ def salvar_nota(
 ) -> int:
     """Grava a nota inteira ou nada e devolve quantos itens faltam padronizar.
 
-    Uma loja já cadastrada não é alterada.
+    Uma loja já cadastrada só ganha o CNPJ, se ainda não o tinha.
     """
-    loja = buscar_loja(sessao, nota.cnpj) or Loja(
-        cnpj=nota.cnpj, nome=loja_nome, tipo=loja_tipo
-    )
+    loja = buscar_loja(sessao, nota.cnpj, loja_nome)
+    if repetida := buscar_repetida(sessao, nota, loja):
+        raise NotaDuplicada(repetida)
+    loja = loja or Loja(nome=loja_nome, tipo=loja_tipo)
+    loja.cnpj = loja.cnpj or nota.cnpj
     linhas = [
         Item(
             descricao_original=item.descricao.strip(),
@@ -127,9 +167,32 @@ def salvar_nota(
     except IntegrityError as erro:
         sessao.rollback()
         if erro.orig.diag.constraint_name == "uq_notas_chave_acesso":
-            raise NotaDuplicada from erro
+            # Dois envios da mesma nota ao mesmo tempo.
+            raise NotaDuplicada(buscar_repetida(sessao, nota, None)) from erro
         raise
     return pendentes
+
+
+def listar_descricoes(sessao: Session) -> dict[str, str]:
+    """Descrições já compradas e a unidade mais recente de cada uma."""
+    consulta = select(Item.descricao_original, Item.unidade).order_by(Item.id)
+    return dict(sorted(dict(sessao.execute(consulta).all()).items()))
+
+
+def usar_descricoes_conhecidas(
+    sessao: Session, itens: list[ItemLido]
+) -> list[ItemLido]:
+    """Troca "Limão Tahiti" por "LIMAO TAHITI", se a nota de outra compra diz assim."""
+    conhecidas = {normalizar(nome): nome for nome in listar_descricoes(sessao)}
+    return [
+        replace(
+            item,
+            descricao=conhecidas.get(
+                normalizar(item.descricao), " ".join(item.descricao.upper().split())
+            ),
+        )
+        for item in itens
+    ]
 
 
 def _ligar_apelidos(sessao: Session, linhas: list[Item]) -> int:

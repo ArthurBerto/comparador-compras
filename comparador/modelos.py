@@ -14,7 +14,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Versão da última migração. O app a compara com a do banco para avisar quando
 # falta rodar o workflow Migrar banco.
-VERSAO_DO_BANCO = "0003"
+VERSAO_DO_BANCO = "0004"
 
 
 class Base(DeclarativeBase):
@@ -42,7 +42,8 @@ class Loja(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    cnpj: Mapped[str] = mapped_column(unique=True)
+    # Vazio só em lojas de notas digitadas sem chave de acesso.
+    cnpj: Mapped[str | None] = mapped_column(unique=True)
     nome: Mapped[str]
     tipo: Mapped[str]
 
@@ -102,11 +103,16 @@ class Nota(Base):
         ),
         CheckConstraint("desconto >= 0", name="desconto_nao_negativo"),
         CheckConstraint("valor_total >= 0", name="total_nao_negativo"),
-        CheckConstraint("origem IN ('html', 'url', 'pdf')", name="origem_valida"),
+        CheckConstraint(
+            "origem IN ('html', 'url', 'pdf', 'digitada')", name="origem_valida"
+        ),
+        CheckConstraint(
+            "chave_acesso IS NOT NULL OR origem = 'digitada'", name="chave_presente"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    chave_acesso: Mapped[str] = mapped_column(unique=True)
+    chave_acesso: Mapped[str | None] = mapped_column(unique=True)
     loja_id: Mapped[int] = mapped_column(ForeignKey("lojas.id"))
     data_emissao: Mapped[date]
     desconto: Mapped[Decimal] = mapped_column(Numeric(12, 2), server_default="0")

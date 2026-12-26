@@ -31,6 +31,7 @@ Melhorias:
 
 14. Marca separada do produto
 15. Novo visual, com barra lateral, ilustrações e catálogo de produtos
+16. Digitar notas que não estão no portal
 
 ## Tecnologias
 
@@ -88,6 +89,18 @@ envia ao site a página que você abriu. O captcha continua sendo resolvido por 
 2. Escolha **Imprimir > Salvar como PDF**. Como alternativa, use `Ctrl+S` com o tipo
    **Página da Web, completa** e use só o arquivo `.html`.
 3. Na tela **Importar**, escolha um ou vários arquivos.
+
+### Digitando
+
+Para cupom sem QR Code, ou nota que não abre no portal, use **Importar > Digitar nota**. A
+nota só é salva quando a soma dos itens bate com o total pago.
+
+- Lojas e descrições já usadas aparecem como sugestão.
+- Se a nota tiver chave de acesso, preencha: ela evita duplicar a nota se depois você a
+  importar do portal.
+- Em **Colar itens prontos**, cada linha é um item:
+  `BANANA PRATA; 1,250; KG; 4,00; 5,00`.
+- O que foi digitado fica guardado no aparelho até salvar.
 
 ### Depois de importar
 

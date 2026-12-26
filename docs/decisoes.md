@@ -267,3 +267,14 @@ aparecem sem internet. Fotos de produtos pesariam mais e dependeriam de outro se
 
 O verde virou a cor do site, mas "mais barato" continua com ▼ e texto, para não depender
 da cor (decisão 39).
+
+## 43. Notas digitadas, e não lidas da foto
+
+Um cupom não fiscal não tem chave nem CNPJ, e uma nota emitida em contingência pode demorar
+a aparecer no portal. As duas entram digitadas. Ler a foto automaticamente exigiria um
+serviço pago, e papel térmico apagado gera números errados.
+
+Por isso a chave e o CNPJ deixam de ser obrigatórios no banco, mas só para notas com a
+origem "digitada". Sem a chave, duas notas da mesma loja, na mesma data e com o mesmo total
+são consideradas a mesma.
+**Custo:** duas compras realmente iguais no mesmo dia não podem ser salvas separadas.

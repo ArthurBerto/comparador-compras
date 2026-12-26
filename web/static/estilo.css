@@ -288,7 +288,8 @@ label {
 
 /* 16px ou mais evita que o iPhone aproxime a tela ao tocar no campo. */
 input,
-select {
+select,
+textarea {
   width: 100%;
   min-height: 3rem;
   padding: 0 0.875rem;
@@ -298,6 +299,18 @@ select {
   background: var(--cartao);
   border: 1.5px solid var(--borda);
   border-radius: 0.875rem;
+}
+
+textarea {
+  padding: 0.75rem 0.875rem;
+  resize: vertical;
+}
+
+hr {
+  width: 100%;
+  margin: 0.5rem 0;
+  border: 0;
+  border-top: 1px solid var(--linha);
 }
 
 ::placeholder {
@@ -1245,6 +1258,31 @@ legend {
   grid-column: 1 / -1;
 }
 
+/* Digitar uma nota: a primeira regra do rótulo já ocupa a linha inteira. */
+.digitar label {
+  min-width: 0;
+}
+
+.revisao .larga {
+  grid-column: 1 / -1;
+}
+
+.linha-digitada .remover {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 2.75rem;
+  color: var(--erro);
+}
+
+.fechamento {
+  display: grid;
+  gap: 0.75rem;
+}
+
+#soma {
+  font-weight: 700;
+}
+
 .linha-produto > * {
   min-width: 0;
 }
@@ -1769,6 +1807,25 @@ details.cartao[open] {
 
   .linha-produto {
     grid-template-columns: 3fr 2fr 2fr 1fr 1fr;
+  }
+
+  .dados-da-nota {
+    grid-template-columns: 3fr 1.5fr 1.5fr 1fr 1fr;
+  }
+
+  .linha-digitada {
+    grid-template-columns: 3fr 1fr 1fr 1fr 1fr auto;
+    align-items: end;
+  }
+
+  .linha-digitada > :is(.larga, .remover) {
+    grid-column: auto;
+  }
+
+  .digitar > button,
+  .fechamento button {
+    justify-self: start;
+    width: auto;
   }
 
   .revisao label:first-of-type {

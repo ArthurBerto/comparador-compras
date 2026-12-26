@@ -10,7 +10,7 @@
 {% block conteudo %}
 <a class="voltar" href="/notas">{{ desenhos.icone("voltar") }}Notas</a>
 
-{% if salva %}<p class="cartao sucesso" role="status">Alterações salvas.</p>{% endif %}
+{% if salva %}<p class="cartao sucesso" role="status">Nota salva.</p>{% endif %}
 {% if erro %}<p class="cartao erro" role="alert">{{ erro }}</p>{% endif %}
 {% if avisos %}
 <ul class="cartao erro lista">
@@ -23,7 +23,7 @@
   <div class="papel">
     {{ desenhos.bola("loja", cores[nota.loja.tipo]) }}
     <h1>{{ nota.loja.nome }}</h1>
-    <p class="suave">{{ tipos[nota.loja.tipo] }} · {{ nota.data_emissao.strftime("%d/%m/%Y") }}</p>
+    <p class="suave">{{ tipos[nota.loja.tipo] }} · {{ nota.data_emissao.strftime("%d/%m/%Y") }}{% if nota.origem == "digitada" %} · Digitada{% endif %}</p>
     <strong class="total">{{ nota.valor_total | dinheiro }}</strong>
     <dl>
       <dt>Itens</dt><dd>{{ nota.itens | length }}</dd>

@@ -48,8 +48,8 @@ class ItemLido:
 class NotaLida:
     """Dados da nota. O destinatário (nome e CPF) nunca é lido."""
 
-    chave_acesso: str
-    cnpj: str
+    chave_acesso: str | None  # só uma nota digitada pode não ter chave nem CNPJ
+    cnpj: str | None
     loja_nome: str
     data_emissao: date
     valor_total: Decimal

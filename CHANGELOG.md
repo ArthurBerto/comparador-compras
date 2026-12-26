@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Tela **Digitar nota**, para cupom sem QR Code ou nota que não abre no portal.
+  **Exige rodar o workflow Migrar banco.**
 - Novo visual: barra embaixo no celular e menu na lateral no computador, ilustrações por
   categoria e números de destaque.
 - **Notas** agrupadas por mês, com o total de cada um e filtro do que falta conferir ou
