@@ -121,20 +121,23 @@ def precos():
 
 
 def resumir_item(item: ItemPago) -> dict:
-    ultima = item.compras[0]
     return {
+        "id": item.id,
         "nome": item.nome,
         "descricoes": item.descricoes,
         "unidade": item.unidade,
         "padronizado": item.padronizado,
         "busca": item.texto_de_busca,
-        "ultima": {
-            "data": ultima.data.isoformat(),
-            "loja": ultima.loja,
-            "preco": round(float(ultima.preco), 4),
-            "pago": float(ultima.pago),
-            "embalagem": float(ultima.embalagem),
-        },
+        "compras": [
+            {
+                "data": compra.data.isoformat(),
+                "loja": compra.loja,
+                "preco": round(float(compra.preco), 4),
+                "pago": float(compra.pago),
+                "embalagem": float(compra.embalagem),
+            }
+            for compra in item.compras
+        ],
     }
 
 

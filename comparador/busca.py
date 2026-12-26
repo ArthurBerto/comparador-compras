@@ -79,6 +79,7 @@ class Compra:
 class ItemPago:
     """Um produto, ou uma descrição da nota que ainda não foi padronizada."""
 
+    id: str  # identifica o item no endereço da página
     nome: str
     unidade: str
     padronizado: bool
@@ -131,19 +132,21 @@ def listar_precos(sessao: Session) -> list[ItemPago]:
         .where(Item.valor_total > 0)  # um brinde não é referência de preço
         .order_by(Nota.data_emissao.desc(), Item.id.desc())
     )
-    itens: dict[object, ItemPago] = {}
+    itens: dict[str, ItemPago] = {}
     for linha in sessao.execute(consulta):
         if linha.produto_id is None:
             # Sem padronizar, a unidade e o tamanho são os que a descrição sugere.
             sugestao = sugerir(linha.descricao_original, linha.unidade)
             fator = sugestao.fator
-            chave = (linha.descricao_original, linha.unidade)
-            novo = ItemPago(linha.descricao_original, sugestao.unidade_base, False)
+            chave = f"{linha.descricao_original}|{linha.unidade}"
+            novo = ItemPago(
+                chave, linha.descricao_original, sugestao.unidade_base, False
+            )
         else:
             fator = linha.fator_conversao
-            chave = linha.produto_id
+            chave = str(linha.produto_id)
             novo = ItemPago(
-                linha.nome_padrao, linha.unidade_base, True, linha.categoria
+                chave, linha.nome_padrao, linha.unidade_base, True, linha.categoria
             )
         item = itens.setdefault(chave, novo)
         if linha.descricao_original not in item.descricoes:
