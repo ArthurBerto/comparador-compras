@@ -2,7 +2,7 @@
 
 Registro curto do que foi escolhido e por quê.
 
-## 1. Streamlit no Community Cloud
+## 1. Streamlit no Community Cloud (substituída pela decisão 24)
 
 Permite fazer a interface só com Python e publicar de graça a cada merge.
 **Custo:** o app dorme após 12 horas sem uso, e o plano gratuito limita os apps
@@ -156,7 +156,7 @@ assinado, que o JavaScript não lê e que não contém a chave. Toda página exi
 padrão; só o login e os arquivos de estilo são públicos.
 **Custo:** não dá para desconectar um só aparelho; trocar a chave desconecta todos.
 
-## 27. Dependências separadas
+## 27. Dependências separadas (substituída pela decisão 40)
 
 O Vercel lê o `pyproject.toml` e o Streamlit lê o `requirements.txt`. Assim, o site não
 instala o Streamlit. O CI instala os dois juntos e falha se as versões divergirem.
@@ -241,3 +241,11 @@ baixa nenhuma biblioteca, e os mesmos valores aparecem em texto ao lado.
 
 Na tela Meses, gastar mais é vermelho com ▲ e +, e gastar menos é verde com ▼ e −. As
 barras também mudam de lado. Assim, a cor nunca é a única pista.
+
+## 40. Streamlit desligado
+
+O site faz tudo o que o Streamlit fazia. Manter os dois dobraria o trabalho de cada
+mudança e deixaria a senha do banco guardada em mais um serviço. O `pyproject.toml` passa
+a ser a única lista de dependências do app.
+**Custo:** não há mais uma tela reserva se o site falhar. O código antigo continua no
+histórico do Git.
