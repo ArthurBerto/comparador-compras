@@ -8,7 +8,6 @@ from comparador.comparacao import (
     Consumo,
     Variacao,
     comparar,
-    listar_meses,
     resumir,
     somar_por_categoria,
 )
@@ -62,8 +61,6 @@ def test_item_gratis_nao_tem_percentual():
 
 def test_resumo_separa_meses_e_converte_embalagens(sessao):
     popular(sessao)
-    assert listar_meses(sessao) == [JANEIRO, DEZEMBRO]
-
     dezembro, janeiro = resumir(sessao, DEZEMBRO), resumir(sessao, JANEIRO)
     assert (dezembro.total_pago, dezembro.ajustes) == (D(75), D(0))
     assert (janeiro.total_pago, janeiro.ajustes) == (D(131), D(-5))

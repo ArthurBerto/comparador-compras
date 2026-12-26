@@ -1,6 +1,5 @@
 # Segredos
 .env
-.streamlit/secrets.toml
 
 # Notas fiscais reais (nunca devem ir para o Git)
 /notas/

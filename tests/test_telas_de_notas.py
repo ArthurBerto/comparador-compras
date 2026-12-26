@@ -113,6 +113,13 @@ def test_mesma_nota_por_caminhos_diferentes_nao_duplica(cliente, sessao):
     assert len(sessao.scalars(select(Nota)).all()) == 1
 
 
+def test_nota_longa_entra_com_o_desconto_sugerido(cliente, sessao):
+    resultado = enviar_arquivo(cliente, "nota_longa.pdf")
+    assert resultado["situacao"] == "salva"
+    assert "60 itens sem padronizar" in resultado["mensagem"]
+    assert sessao.scalars(select(Nota.desconto)).one() == 10
+
+
 def test_arquivo_invalido_nao_derruba_o_envio(cliente):
     assert enviar_arquivo(cliente, "nota_cancelada.pdf")["situacao"] == "erro"
 

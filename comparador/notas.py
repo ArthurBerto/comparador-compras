@@ -52,11 +52,6 @@ def buscar_loja(sessao: Session, cnpj: str) -> Loja | None:
     return sessao.scalar(select(Loja).where(Loja.cnpj == cnpj))
 
 
-def nota_existe(sessao: Session, chave_acesso: str) -> bool:
-    consulta = select(Nota.id).where(Nota.chave_acesso == chave_acesso)
-    return sessao.scalar(consulta) is not None
-
-
 def sugerir_tipo(loja_nome: str) -> str:
     nome = normalizar(loja_nome)
     for tipo, pistas in PISTAS_DO_TIPO.items():

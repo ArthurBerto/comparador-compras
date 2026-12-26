@@ -3,11 +3,12 @@
 Registra notas fiscais (NFC-e de Minas Gerais) e compara, mês a mês, preços e
 quantidades dos itens comprados.
 
-**Situação:** o app em Streamlit está completo: importa notas em PDF ou HTML, padroniza
-os produtos e compara meses. Um site mais leve, feito para o celular, está em construção
-e vai substituí-lo. Até lá, os dois usam o mesmo banco.
+É um site feito para o celular: mostra quanto cada item custou da última vez, compara com
+o preço da prateleira e funciona sem internet dentro do mercado.
 
 ## Etapas
+
+Primeira versão, em Streamlit:
 
 1. Estrutura, CI e app mínimo
 2. Banco de dados e migrações
@@ -28,7 +29,7 @@ Migração para o site:
 
 ## Tecnologias
 
-Python 3.13, FastAPI (Vercel), Streamlit, PostgreSQL (Neon) e GitHub Actions.
+Python 3.13, FastAPI (Vercel), PostgreSQL (Neon) e GitHub Actions.
 Os motivos estão em [docs/decisoes.md](docs/decisoes.md).
 
 ## Buscar um preço
@@ -116,23 +117,19 @@ meses ou mais, mostra o gasto por mês e por que ele mudou:
 Exemplo: 2 kg a R$ 30 passam a 3 kg a R$ 33. O gasto sobe R$ 39,00: R$ 7,50 pelo
 preço e R$ 31,50 pela quantidade.
 
-## Publicar no Streamlit Community Cloud
+## Configurar o banco
 
-Nada precisa rodar no seu computador.
+Faça isto antes de publicar o site. Nada precisa rodar no seu computador.
 
-1. Entre em <https://share.streamlit.io> com sua conta do GitHub.
-2. Crie um app a partir deste repositório: branch `main`, arquivo
-   `streamlit_app.py`. Nas opções avançadas, escolha Python 3.13.
-3. Nas configurações de compartilhamento do app, restrinja o acesso a pessoas
-   específicas e deixe somente o seu e-mail.
-4. **Confira em uma janela anônima:** o app deve pedir login. Não cadastre dados
-   reais enquanto isso não acontecer.
+1. No [Neon](https://neon.com), crie um projeto e copie o endereço de conexão
+   (*Connection string*), com a opção *Connection pooling* desligada.
+2. No GitHub, abra *Settings > Secrets and variables > Actions > New repository secret*.
+   Nome `DATABASE_URL`, valor igual ao endereço, sem aspas.
+3. Abra **Actions > Migrar banco > Run workflow** para criar as tabelas.
 
-Cada merge na `main` atualiza o app automaticamente.
+Repita o passo 3 sempre que um Pull Request trouxer uma migração nova.
 
 ## Publicar o site no Vercel
-
-Nada precisa rodar no seu computador.
 
 1. Crie uma chave de acesso aleatória com 40 caracteres em um gerador que permita
    escolher o tamanho, como o do [Bitwarden](https://bitwarden.com/password-generator/),
@@ -141,10 +138,12 @@ Nada precisa rodar no seu computador.
    importe este repositório em **Add New > Project**.
 3. Antes de publicar, abra **Environment Variables** e cadastre as duas variáveis
    abaixo, somente para o ambiente **Production**:
-   - `DATABASE_URL`: o mesmo endereço do Neon usado no Streamlit, sem aspas.
+   - `DATABASE_URL`: o endereço do Neon, sem aspas.
    - `CHAVE_DE_ACESSO`: a chave do passo 1.
 4. Clique em **Deploy** e abra o endereço gerado.
 5. **Confira em uma janela anônima:** o site deve pedir a chave.
+6. Entre e abra **Teste de velocidade**, no rodapé da busca: ele mostra se o banco
+   respondeu.
 
 A chave é pedida uma vez por aparelho e vale por 180 dias. Se perder um aparelho, troque
 `CHAVE_DE_ACESSO` e publique de novo: todos serão desconectados.
@@ -152,23 +151,6 @@ A chave é pedida uma vez por aparelho e vale por 180 dias. Se perder um aparelh
 O site roda em Cleveland (`cle1`, em `vercel.json`), a mesma região do banco no Neon
 (`us-east-2`). Se o banco mudar de região, mude também o site; o **Teste de
 velocidade**, no rodapé da busca, mostra as duas.
-
-## Configurar o banco
-
-1. No [Neon](https://neon.com), crie um projeto e copie o endereço de conexão
-   (*Connection string*), com a opção *Connection pooling* desligada.
-2. **No GitHub** (para as migrações): *Settings > Secrets and variables > Actions >
-   New repository secret*. Nome `DATABASE_URL`, valor igual ao endereço, sem aspas.
-3. **No Streamlit** (para o app): *App settings > Secrets*, com aspas:
-
-   ```toml
-   DATABASE_URL = "cole o endereço aqui"
-   ```
-
-4. No GitHub, abra **Actions > Migrar banco > Run workflow** para criar as tabelas.
-5. Abra o app: ele deve mostrar "Banco conectado. Notas salvas: 0".
-
-Repita o passo 4 sempre que um Pull Request trouxer uma migração nova.
 
 ## Verificações automáticas
 
@@ -191,6 +173,6 @@ O pytest exige `TEST_DATABASE_URL`, o endereço de um PostgreSQL 15 ou mais novo
 ## Segurança
 
 Este repositório é público. Nunca envie senhas, CPF, nomes ou notas reais.
-Segredos ficam nas configurações do Streamlit, do Vercel e do GitHub; o
-[.env.example](.env.example) mostra apenas o formato. Os testes usam somente
-notas fictícias.
+Segredos ficam nas configurações do Vercel e do GitHub; o
+[.env.example](.env.example) mostra apenas o formato. Os testes usam somente notas
+fictícias.

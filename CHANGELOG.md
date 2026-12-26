@@ -40,6 +40,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - CI com lint, testes e busca por segredos e dados pessoais.
 - Documentação inicial e modelo de variáveis de ambiente.
 
+### Removido
+
+- App em Streamlit. O site no Vercel faz tudo o que ele fazia, com os mesmos dados.
+
 ### Corrigido
 
 - A chave da nota é encontrada mesmo quando o Safari transforma partes dela em links.

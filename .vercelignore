@@ -1,9 +1,7 @@
 # O que o site não usa. O Vercel não envia estes arquivos para o servidor.
 .github
-.streamlit
 docs
 migrations
 tests
 alembic.ini
-requirements*.txt
-streamlit_app.py
+requirements-dev.txt

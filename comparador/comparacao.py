@@ -109,12 +109,6 @@ class Comparacao:
         return (self.depois.preco / self.antes.preco - 1) * 100
 
 
-def listar_meses(sessao: Session) -> list[date]:
-    """Primeiro dia de cada mês com notas, do mais recente ao mais antigo."""
-    mes = cast(func.date_trunc("month", Nota.data_emissao), Date)
-    return list(sessao.scalars(select(mes).distinct().order_by(mes.desc())))
-
-
 def gastar_por_mes(sessao: Session) -> list[tuple[date, Decimal]]:
     """Total pago em cada mês, do mais antigo ao mais recente, sem pular nenhum."""
     mes = cast(func.date_trunc("month", Nota.data_emissao), Date)
