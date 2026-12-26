@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% import "desenhos.html" as desenhos %}
+{% block titulo %}Digitar nota{% endblock %}
+{% block cabeca %}
+<link rel="modulepreload" href="/static/preco.js">
+<link rel="modulepreload" href="/static/itens-digitados.js">
+<script type="module" src="/static/tela-digitar.js"></script>
+{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="/importar">{{ desenhos.icone("voltar") }}Importar</a>
+<h1>Digitar nota</h1>
+<p class="suave">Para cupom sem QR Code ou nota que não abre no portal. O que você digita fica
+  guardado neste aparelho até salvar.</p>
+
+<form id="nota" class="revisao digitar" autocomplete="off" novalidate>
+  <fieldset class="cartao dados-da-nota" aria-label="Dados da nota">
+    <label>Loja
+      <input name="loja_nome" list="lojas" placeholder="Como está no papel">
+    </label>
+    <label>Tipo
+      <select name="loja_tipo">
+        {% for tipo, nome in tipos.items() %}<option value="{{ tipo }}">{{ nome }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Data
+      <input name="data" type="date">
+    </label>
+    <label>Total pago (R$)
+      <input name="valor_total" inputmode="decimal" placeholder="0,00">
+    </label>
+    <label>Desconto (R$)
+      <input name="desconto" inputmode="decimal" placeholder="0,00">
+    </label>
+    <label class="larga">Chave de acesso, se houver
+      <input name="chave" inputmode="text" autocapitalize="characters" placeholder="44 números, embaixo do endereço do portal">
+    </label>
+  </fieldset>
+
+  <h2>Itens</h2>
+  <div id="itens" class="pilha"></div>
+  <button id="adicionar" type="button" class="secundario">{{ desenhos.icone("mais") }}Adicionar item</button>
+
+  <details class="cartao">
+    <summary>Colar itens prontos</summary>
+    <div class="pilha">
+      <p>Um item por linha: descrição; quantidade; unidade; preço; total. O total é opcional.</p>
+      <label>Itens
+        <textarea id="texto" rows="5" placeholder="BANANA PRATA; 1,250; KG; 4,00; 5,00"></textarea>
+      </label>
+      <p id="aviso-do-texto" class="erro" role="alert" hidden></p>
+      <button id="colar" type="button" class="secundario">Usar estes itens</button>
+    </div>
+  </details>
+
+  <div class="cartao fechamento">
+    <p id="soma" role="status"></p>
+    <p id="erro" class="erro" role="alert" hidden></p>
+    <button id="salvar" type="submit">Salvar nota</button>
+    <button id="limpar" type="button" class="link">Apagar o que digitei</button>
+  </div>
+</form>
+
+<template id="modelo">
+  <fieldset class="cartao linha-digitada">
+    <label class="larga">Descrição
+      <input name="descricao" list="descricoes" autocapitalize="characters" spellcheck="false">
+    </label>
+    <label>Quantidade
+      <input name="quantidade" inputmode="decimal">
+    </label>
+    <label>Unidade
+      <select name="unidade">
+        {% for unidade in unidades %}<option>{{ unidade }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Preço (R$)
+      <input name="preco_unitario" inputmode="decimal">
+    </label>
+    <label>Total (R$)
+      <input name="valor_total" inputmode="decimal">
+    </label>
+    <button type="button" class="link remover">Remover item</button>
+  </fieldset>
+</template>
+
+<datalist id="lojas">
+  {% for loja in lojas %}<option value="{{ loja.nome }}" data-tipo="{{ loja.tipo }}"></option>{% endfor %}
+</datalist>
+<datalist id="descricoes">
+  {% for descricao, unidade in descricoes.items() %}<option value="{{ descricao }}" data-unidade="{{ unidade }}"></option>{% endfor %}
+</datalist>
+{% endblock %}

@@ -1,24 +1,31 @@
 """Importar, listar, corrigir e excluir notas."""
 
+import re
+from datetime import date
 from itertools import groupby
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Form, HTTPException, Request, UploadFile
-from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from comparador.formato import dinheiro, ler_numero, normalizar, numero
-from comparador.modelos import Apelido, Nota, Produto
-from comparador.nfce import ItemLido, NotaInvalida, ler_arquivo
+from comparador.modelos import Apelido, Loja, Nota, Produto
+from comparador.nfce import ItemLido, NotaInvalida, NotaLida, chave_valida, ler_arquivo
 from comparador.notas import (
     TIPOS_DE_LOJA,
     NotaDuplicada,
+    conferir,
     conferir_salva,
     editar_nota,
     excluir_nota,
     importar_nota,
+    listar_descricoes,
     listar_notas,
+    salvar_nota,
+    usar_descricoes_conhecidas,
 )
 from web import acesso
 from web.comum import abrir_sessao, templates
@@ -26,6 +33,7 @@ from web.comum import abrir_sessao, templates
 router = APIRouter()
 
 CAMPOS = ("descricao", "quantidade", "unidade", "preco_unitario", "valor_total")
+UNIDADES = ("KG", "UN", "L", "PCT", "BDJ", "CX", "DZ")  # ao digitar uma nota
 CORES = {  # do ícone de cada tipo de loja
     "supermercado": "amarelo",
     "acougue": "coral",
@@ -44,9 +52,11 @@ def importar(conteudo: bytes | str) -> dict:
     with abrir_sessao() as sessao:
         try:
             pendentes = importar_nota(sessao, lida, origem)
-        except NotaDuplicada:
-            pendentes = None
-        nota = sessao.scalar(select(Nota).where(Nota.chave_acesso == lida.chave_acesso))
+            nota = sessao.scalar(
+                select(Nota).where(Nota.chave_acesso == lida.chave_acesso)
+            )
+        except NotaDuplicada as repetida:
+            pendentes, nota = None, repetida.nota
         resumo = (
             f"{nota.loja.nome}, {nota.data_emissao:%d/%m/%Y}, "
             f"{dinheiro(nota.valor_total)}"
@@ -169,6 +179,102 @@ def agrupar_por_mes(linhas: list[tuple]) -> list[tuple]:
         (mes, sum(nota.valor_total for nota, *_ in notas), notas)
         for mes, notas in ((mes, list(grupo)) for mes, grupo in grupos)
     ]
+
+
+@router.get("/notas/nova")
+def mostrar_digitacao(request: Request):
+    with abrir_sessao() as sessao:
+        return templates.TemplateResponse(
+            request,
+            "digitar.html",
+            {
+                "tipos": TIPOS_DE_LOJA,
+                "unidades": UNIDADES,
+                "lojas": list(sessao.scalars(select(Loja).order_by(Loja.nome))),
+                "descricoes": listar_descricoes(sessao),
+            },
+        )
+
+
+class ItemDigitado(BaseModel):
+    descricao: str
+    quantidade: str
+    unidade: str
+    preco_unitario: str
+    valor_total: str
+
+
+class NotaDigitada(BaseModel):
+    loja_nome: str
+    loja_tipo: str
+    data: str
+    valor_total: str
+    desconto: str
+    chave: str
+    itens: list[ItemDigitado]
+
+
+@router.post("/notas")
+def salvar_digitada(digitada: NotaDigitada):
+    """Responde em JSON: a tela mantém o que foi digitado quando algo falta."""
+    try:
+        nota, valores = ler_digitada(digitada)
+    except ValueError as erro:
+        return JSONResponse({"erro": str(erro)}, 422)
+    with abrir_sessao() as sessao:
+        valores["itens"] = usar_descricoes_conhecidas(sessao, valores["itens"])
+        try:
+            salvar_nota(sessao, nota, origem="digitada", **valores)
+        except NotaDuplicada as repetida:
+            salva = repetida.nota
+            return JSONResponse(
+                {
+                    "erro": f"Esta nota já está salva: {salva.loja.nome}, "
+                    f"{salva.data_emissao:%d/%m/%Y}, {dinheiro(salva.valor_total)}."
+                },
+                409,
+            )
+        # A que acabou de entrar é a de maior número.
+        nova = sessao.scalar(select(Nota.id).order_by(Nota.id.desc()).limit(1))
+        return {"endereco": f"/notas/{nova}?salva=1"}
+
+
+def ler_digitada(digitada: NotaDigitada) -> tuple[NotaLida, dict]:
+    """Confere tudo antes de salvar. ValueError traz a mensagem para a tela."""
+    if not digitada.itens:
+        raise ValueError("Informe pelo menos um item.")
+    valores = validar(
+        digitada.loja_nome,
+        digitada.loja_tipo,
+        digitada.desconto or "0",
+        [item.model_dump() for item in digitada.itens],
+    )
+    try:
+        data = date.fromisoformat(digitada.data)
+    except ValueError:
+        raise ValueError("Informe a data da compra.") from None
+    if data > date.today():
+        raise ValueError("A data da compra está no futuro.")
+    chave = re.sub(r"[\W_]", "", digitada.chave).upper() or None
+    if chave and not chave_valida(chave):
+        raise ValueError("A chave de acesso não confere: revise os 44 números.")
+    if chave and chave[2:6] != f"{data:%y%m}":
+        raise ValueError("A chave de acesso é de outro mês: confira a data.")
+    total = ler_numero(digitada.valor_total) if digitada.valor_total.strip() else 0
+    if not total:
+        raise ValueError("Informe o total pago.")
+    # Quem digita está com o papel na mão: melhor acertar agora.
+    if avisos := conferir(valores["itens"], valores["desconto"], total):
+        raise ValueError(" ".join(avisos))
+    nota = NotaLida(
+        chave_acesso=chave,
+        cnpj=chave[6:20] if chave else None,
+        loja_nome=valores["loja_nome"],
+        data_emissao=data,
+        valor_total=total,
+        itens=valores["itens"],
+    )
+    return nota, valores
 
 
 @router.get("/notas/{nota_id}")
