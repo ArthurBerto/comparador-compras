@@ -2,33 +2,18 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from comparador.modelos import Apelido, Item, Loja, Nota
 from comparador.notas import sugerir_tipo
 from comparador.produtos import Escolha, padronizar
+from tests.conftest import CHAVE
 from web import acesso
-from web.app import app
 from web.comum import engine_compartilhada
 from web.telas_de_notas import agrupar_por_mes
 
-CHAVE = "chave-ficticia-usada-so-nos-testes-123"
 FIXTURES = Path(__file__).parent / "fixtures"
 RESUMO = (FIXTURES / "resumo.html").read_text()
-
-
-@pytest.fixture
-def visitante(engine, monkeypatch):
-    monkeypatch.setenv("CHAVE_DE_ACESSO", CHAVE)
-    engine_compartilhada.cache_clear()
-    return TestClient(app, base_url="https://teste", follow_redirects=False)
-
-
-@pytest.fixture
-def cliente(visitante):
-    visitante.post("/entrar", data={"chave": CHAVE})
-    return visitante
 
 
 def enviar_arquivo(cliente, nome):

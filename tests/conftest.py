@@ -3,10 +3,13 @@ import os
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from comparador.banco import criar_engine
+from web.app import app
+from web.comum import engine_compartilhada
 
 
 @pytest.fixture(scope="session")
@@ -34,3 +37,19 @@ def engine(alembic_config):
 def sessao(engine):
     with Session(engine) as sessao:
         yield sessao
+
+
+CHAVE = "chave-ficticia-usada-so-nos-testes-123"
+
+
+@pytest.fixture
+def visitante(engine, monkeypatch):
+    monkeypatch.setenv("CHAVE_DE_ACESSO", CHAVE)
+    engine_compartilhada.cache_clear()
+    return TestClient(app, base_url="https://teste", follow_redirects=False)
+
+
+@pytest.fixture
+def cliente(visitante):
+    visitante.post("/entrar", data={"chave": CHAVE})
+    return visitante
