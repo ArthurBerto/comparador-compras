@@ -2,9 +2,13 @@
 {% block titulo %}Quanto paguei?{% endblock %}
 {% block cabeca %}
 <link rel="modulepreload" href="/static/busca.js">
+<link rel="modulepreload" href="/static/preco.js">
+<link rel="modulepreload" href="/static/tela-item.js">
 <script type="module" src="/static/tela-busca.js"></script>
 {% endblock %}
 {% block conteudo %}
+<div class="paineis">
+<section id="painel-busca" class="painel">
 <h1>Quanto paguei?</h1>
 <div class="topo">
   <label for="busca">Buscar produto</label>
@@ -14,11 +18,73 @@
 <p id="situacao" class="suave" role="status">Carregando preços…</p>
 <button id="tentar" type="button" hidden>Tentar de novo</button>
 <ul id="resultados" class="resultados"></ul>
+</section>
+
+<section id="painel-item" class="painel" aria-labelledby="item-nome" hidden>
+  <a id="voltar" class="voltar" href="#">‹ Voltar à busca</a>
+  <h2 id="item-nome" class="titulo" tabindex="-1"></h2>
+  <p id="item-descricoes" class="suave"></p>
+
+  <div class="cartao resumo">
+    <div>
+      <span class="suave">Última compra</span>
+      <strong id="ultimo-preco"></strong>
+      <span id="ultimo-onde"></span>
+    </div>
+    <div>
+      <span class="suave">Menor preço</span>
+      <strong id="menor-preco"></strong>
+      <span id="menor-onde"></span>
+    </div>
+  </div>
+
+  <form id="hoje" class="cartao">
+    <h3>Preço de hoje</h3>
+    <div class="campos">
+      <div>
+        <label for="preco-hoje">Preço (R$)</label>
+        <input id="preco-hoje" inputmode="decimal" autocomplete="off"
+               placeholder="0,00" enterkeyhint="done">
+      </div>
+      <div>
+        <label for="tamanho">Embalagem</label>
+        <div class="medida">
+          <input id="tamanho" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+          <select id="medida" aria-label="Unidade da embalagem"></select>
+        </div>
+      </div>
+    </div>
+    <div id="veredito" class="veredito" role="status" hidden>
+      <strong id="veredito-titulo"></strong>
+      <span id="veredito-unidade"></span>
+      <span id="veredito-embalagem"></span>
+      <span id="veredito-menor"></span>
+    </div>
+  </form>
+
+  <section class="cartao">
+    <h3 id="titulo-historico">Histórico</h3>
+    <div id="grafico"></div>
+    <table class="historico" role="table" aria-labelledby="titulo-historico">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">Data</th>
+          <th role="columnheader" scope="col">Loja</th>
+          <th role="columnheader" scope="col">Embalagem</th>
+          <th role="columnheader" scope="col">Pago</th>
+          <th role="columnheader" scope="col" id="coluna-preco"></th>
+        </tr>
+      </thead>
+      <tbody id="compras" role="rowgroup"></tbody>
+    </table>
+  </section>
+</section>
+</div>
 
 <template id="modelo">
   <li class="cartao resultado">
     <div class="produto">
-      <strong class="nome"></strong>
+      <a class="nome"></a>
       <span class="suave descricao"></span>
     </div>
     <div class="valores">

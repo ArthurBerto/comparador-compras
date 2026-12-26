@@ -35,16 +35,23 @@ export function filtrar(itens, digitado) {
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 export const reais = (valor) => moeda.format(valor);
 
-// 0,395 kg vira "395 g"; 5 kg continua "5 kg".
-export function medida(quantidade, unidade) {
-  const menores = { kg: "g", L: "ml" };
-  if (quantidade < 1 && menores[unidade]) {
+export const MENORES = { kg: "g", L: "ml" };
+
+// 0,395 kg vira ["395", "g"]; 5 kg vira ["5", "kg"].
+export function separarMedida(quantidade, unidade) {
+  if (quantidade < 1 && MENORES[unidade]) {
     quantidade *= 1000;
-    unidade = menores[unidade];
+    unidade = MENORES[unidade];
   }
-  const numero = quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
-  return `${numero} ${unidade}`;
+  const numero = quantidade.toLocaleString("pt-BR", {
+    maximumFractionDigits: 3,
+    useGrouping: false,
+  });
+  return [numero, unidade];
 }
+
+export const medida = (quantidade, unidade) =>
+  separarMedida(quantidade, unidade).join(" ");
 
 // "2026-12-18" vira "18/12/2026", sem passar por fuso horário.
 export const dataCurta = (iso) => iso.split("-").reverse().join("/");

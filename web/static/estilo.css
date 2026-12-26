@@ -10,6 +10,8 @@
   --sobre-destaque: #ffffff;
   --erro: #a8221b;
   --fundo-erro: #fbe9e7;
+  --barato: #14683a;
+  --fundo-barato: #e3f3e9;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,6 +25,8 @@
     --sobre-destaque: #10203a;
     --erro: #ffb4ab;
     --fundo-erro: #45211e;
+    --barato: #8adba9;
+    --fundo-barato: #173324;
   }
 }
 
@@ -52,9 +56,16 @@ h1 {
   margin: 0;
 }
 
-h2 {
+h2,
+h3 {
   font-size: 1.125rem;
-  margin: 0 0 0.5rem;
+  margin: 0;
+}
+
+.titulo {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  outline: none; /* recebe o foco só para o leitor de tela anunciar o item */
 }
 
 p {
@@ -78,7 +89,8 @@ label {
 }
 
 /* 16px ou mais evita que o iPhone aproxime a tela ao tocar no campo. */
-input {
+input,
+select {
   width: 100%;
   min-height: 3rem;
   padding: 0 0.75rem;
@@ -185,6 +197,7 @@ a {
 }
 
 .resultado {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
@@ -211,7 +224,27 @@ a {
 
 .resultado .nome {
   font-size: 1.125rem;
+  font-weight: 700;
   line-height: 1.3;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* O link cobre o cartão inteiro: qualquer ponto dele abre o item. */
+.resultado .nome::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.75rem;
+}
+
+.resultado .nome:focus-visible {
+  outline: none;
+}
+
+.resultado .nome:focus-visible::after,
+.resultado .nome[aria-current]::after {
+  outline: 3px solid var(--destaque);
 }
 
 .resultado .valores {
@@ -247,6 +280,192 @@ button.link {
   text-decoration: underline;
 }
 
+.painel {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+}
+
+/* No celular, o item ocupa o lugar da busca. */
+.com-item #painel-busca {
+  display: none;
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.resumo > div {
+  display: grid;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+
+.resumo strong {
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+#hoje label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.9375rem;
+}
+
+#hoje input {
+  min-height: 3.5rem;
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 0.75rem;
+}
+
+.medida {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4rem;
+  gap: 0.25rem;
+}
+
+.medida select {
+  min-height: 3.5rem;
+  padding: 0 0.25rem;
+}
+
+.veredito {
+  display: grid;
+  padding: 0.75rem;
+  border: 1px solid var(--linha);
+  border-radius: 0.625rem;
+}
+
+.veredito strong {
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+.veredito.caro {
+  color: var(--erro);
+  background: var(--fundo-erro);
+  border-color: transparent;
+}
+
+.veredito.barato {
+  color: var(--barato);
+  background: var(--fundo-barato);
+  border-color: transparent;
+}
+
+#grafico svg {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+}
+
+#grafico polyline {
+  fill: none;
+  stroke: var(--destaque);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+#grafico circle {
+  fill: var(--destaque);
+  stroke: var(--cartao);
+  stroke-width: 2;
+}
+
+#grafico .alvo {
+  fill: transparent;
+  stroke: none;
+}
+
+#grafico text {
+  fill: var(--texto);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.historico {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+}
+
+.historico .por-unidade {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.historico .menor .por-unidade {
+  color: var(--barato);
+}
+
+/* No celular, cada linha da tabela vira duas linhas de texto, sem rolagem lateral. */
+@media (max-width: 59.99rem) {
+  .historico,
+  .historico tbody {
+    display: block;
+  }
+
+  .historico thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .historico tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    padding: 0.625rem 0;
+    border-top: 1px solid var(--linha);
+  }
+
+  .historico td {
+    padding: 0;
+  }
+
+  .historico .data {
+    grid-area: 1 / 1;
+  }
+
+  .historico .por-unidade {
+    grid-area: 1 / 2 / 2 / 4;
+    text-align: right;
+  }
+
+  .historico .loja {
+    grid-area: 2 / 1 / 3 / 3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .historico .embalagem,
+  .historico .pago {
+    color: var(--suave);
+    font-size: 0.9375rem;
+  }
+
+  .historico .embalagem {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+
+  .historico .pago {
+    grid-area: 3 / 3;
+  }
+}
+
 @media (min-width: 60rem) {
   main {
     max-width: 64rem;
@@ -259,5 +478,45 @@ button.link {
 
   .resultados {
     grid-template-columns: 1fr 1fr;
+  }
+
+  /* No computador, a lista e o item aparecem lado a lado. */
+  .com-item main {
+    max-width: 80rem;
+  }
+
+  .com-item .paineis {
+    display: grid;
+    grid-template-columns: 24rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .com-item #painel-busca {
+    display: grid;
+  }
+
+  .com-item .resultados {
+    grid-template-columns: 1fr;
+  }
+
+  .com-item .voltar {
+    display: none;
+  }
+
+  .historico th,
+  .historico td {
+    padding: 0.625rem 0.5rem;
+    text-align: right;
+    border-bottom: 1px solid var(--linha);
+  }
+
+  .historico th {
+    color: var(--suave);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .historico :is(th, td):nth-child(-n + 2) {
+    text-align: left;
   }
 }
