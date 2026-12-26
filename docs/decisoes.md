@@ -214,3 +214,19 @@ leitor confere o número de itens com o rodapé, a chave pelo dígito verificado
 pelo mês gravado na chave. Se algo faltar, a nota é recusada com o motivo.
 **Custo:** a tabela de itens foi conferida com uma captura de tela real, mas não o topo
 da página. Se o nome da loja não for encontrado, entra o CNPJ, que pode ser corrigido.
+
+## 36. Preços guardados no aparelho
+
+O sinal dentro do mercado costuma ser ruim. A busca já rodava no aparelho (decisão 28),
+então bastou guardar o site e a última lista. Ela aparece na hora e é atualizada em
+seguida, com a data sempre visível. Sem biblioteca: são recursos do próprio navegador.
+**Custo:** quem usar o celular desbloqueado vê os preços, as lojas e as datas guardados.
+Nome e CPF não estão entre eles. Sair, ou perder o acesso, apaga a lista na próxima vez
+que o site abrir com internet.
+
+## 37. Cada versão do site é guardada inteira
+
+O aparelho baixa todos os arquivos de uma versão antes de trocar a anterior. Assim, uma
+página nova nunca roda com um script antigo.
+**Custo:** depois de publicar, a primeira abertura ainda mostra a versão anterior. A nova
+aparece na abertura seguinte.

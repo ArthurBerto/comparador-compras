@@ -50,6 +50,21 @@ por kg, L ou un com a **última compra**, então vale para embalagens de tamanho
 
 O preço digitado não é salvo.
 
+### Usar sem internet
+
+O aparelho guarda o site e a última lista de preços. A busca abre na hora com ela e se
+atualiza em seguida; sem internet, mostra de quando são os preços. **Importar** e
+**Notas** precisam de internet.
+
+Para abrir pelo ícone no iPhone:
+
+1. Abra o site no **Safari** e toque em **Compartilhar > Adicionar à Tela de Início**.
+2. Abra pelo ícone e digite a chave de acesso. O ícone tem uma área própria, separada do
+   Safari, por isso pede a chave de novo.
+3. Espere aparecer **Preços atualizados** antes de usar sem internet.
+
+**Sair deste aparelho** apaga os preços guardados.
+
 ## Importar uma nota
 
 ### Pelo iPhone, sem PDF
