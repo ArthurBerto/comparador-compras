@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Tela **Produtos** no site, com link direto a partir de um item sem padronizar.
+- Tela **Meses** no site: gasto por mês, causas da mudança, categorias e itens.
 - Busca e preço de hoje funcionam sem internet, com os últimos preços guardados no
   aparelho e a data deles na tela.
 - Ícone na tela inicial do celular.

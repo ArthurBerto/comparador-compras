@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from comparador.banco import BancoIndisponivel, conferir_banco
 from comparador.busca import ItemPago, listar_precos
-from web import acesso, telas_de_notas
+from web import acesso, telas_de_meses, telas_de_notas, telas_de_produtos
 from web.comum import PASTA, abrir_sessao, templates, usar_banco
 
 # Guardados no aparelho para abrir sem internet. Os ícones PNG só servem à instalação.
@@ -53,7 +53,8 @@ CABECALHOS = {
 # Sem as páginas de documentação automáticas: elas descreveriam o site a qualquer um.
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
-app.include_router(telas_de_notas.router)
+for telas in (telas_de_notas, telas_de_produtos, telas_de_meses):
+    app.include_router(telas.router)
 
 
 @app.middleware("http")

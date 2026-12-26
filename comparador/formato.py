@@ -9,7 +9,8 @@ def decimal(valor: float, casas: int) -> Decimal:
 
 
 def dinheiro(valor: Decimal) -> str:
-    return f"R$ {valor:,.2f}".translate(str.maketrans(",.", ".,"))
+    sinal = "−" if valor < 0 else ""
+    return sinal + f"R$ {abs(valor):,.2f}".translate(str.maketrans(",.", ".,"))
 
 
 def reais(valor: Decimal) -> str:
@@ -21,6 +22,11 @@ def numero(valor: Decimal, casas: int = 0) -> str:
     """Sem zeros sobrando: 0.7900 vira "0,79"; com 2 casas, 25.5000 vira "25,50"."""
     curto = valor.normalize()
     return f"{curto:.{max(casas, -curto.as_tuple().exponent)}f}".replace(".", ",")
+
+
+def diferenca(valor: Decimal) -> str:
+    """Sempre com sinal: "+R$ 3,00" ou "−R$ 3,00"."""
+    return ("+" if valor > 0 else "") + dinheiro(valor)
 
 
 def ler_numero(texto: str) -> Decimal:

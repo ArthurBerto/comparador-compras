@@ -1,8 +1,6 @@
 """Tela de comparação: resumo de um mês e diferenças entre dois meses."""
 
-from collections import defaultdict
 from datetime import date
-from decimal import Decimal
 
 import streamlit as st
 from sqlalchemy import Engine
@@ -13,9 +11,10 @@ from comparador.comparacao import (
     ResumoMes,
     Variacao,
     comparar,
+    explicar_por_categoria,
+    gastar_por_categoria,
     listar_meses,
     resumir,
-    somar_por_categoria,
 )
 from comparador.formato import reais
 
@@ -56,17 +55,12 @@ def _mostrar_resumo(resumo: ResumoMes) -> None:
     _avisar_pendentes(resumo)
 
     consumos = sorted(resumo.consumos.values(), key=lambda c: -c.gasto)
-    por_categoria: dict[str, Decimal] = defaultdict(Decimal)
-    for consumo in consumos:
-        por_categoria[consumo.categoria] += consumo.gasto
     st.subheader("Por categoria")
-    linhas = sorted(por_categoria.items(), key=lambda par: -par[1])
-    if resumo.sem_padronizar:
-        linhas.append(("Sem padronizar", resumo.sem_padronizar))
-    if resumo.ajustes:
-        linhas.append(("Descontos e acréscimos", resumo.ajustes))
     st.dataframe(
-        [{"Categoria": nome, "Gasto": float(gasto)} for nome, gasto in linhas],
+        [
+            {"Categoria": nome, "Gasto": float(gasto)}
+            for nome, gasto in gastar_por_categoria(resumo).items()
+        ],
         hide_index=True,
         width="stretch",
         column_config={"Gasto": REAIS},
@@ -107,16 +101,7 @@ def _mostrar_comparacao(antes: ResumoMes, depois: ResumoMes) -> None:
     _avisar_pendentes(antes, depois)
 
     comparacoes = comparar(antes, depois)
-    categorias = somar_por_categoria(comparacoes)
-    # Estas linhas fazem a tabela somar o total pago.
-    for nome, valor_antes, valor_depois in (
-        ("Sem padronizar", antes.sem_padronizar, depois.sem_padronizar),
-        ("Descontos e acréscimos", antes.ajustes, depois.ajustes),
-    ):
-        if valor_antes or valor_depois:
-            categorias[nome] = Variacao(
-                valor_antes, valor_depois, entrou_ou_saiu=valor_depois - valor_antes
-            )
+    categorias = explicar_por_categoria(antes, depois)
     categorias["Total"] = sum(categorias.values(), Variacao())
 
     st.subheader("Por categoria")
