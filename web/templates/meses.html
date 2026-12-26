@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block titulo %}Meses{% endblock %}
+{% block cabeca %}<script type="module" src="/static/meses.js"></script>{% endblock %}
+
+{# Mais gasto: vermelho, à direita. Menos gasto: verde, à esquerda. Sempre com sinal. #}
+{% macro barra(valor, largura) %}
+<svg class="barra {{ 'caro' if valor > 0 else 'barato' }}" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true">
+  <rect x="{{ 100 if valor > 0 else 100 - largura }}" width="{{ largura }}" height="8"/>
+  <line x1="100" x2="100" y1="0" y2="8"/>
+</svg>
+{% endmacro %}
+{% macro variou(valor) %}
+<strong class="{{ 'erro' if valor > 0 else 'sucesso' if valor < 0 }}">{{ "▲ " if valor > 0 else "▼ " if valor < 0 }}{{ valor | diferenca }}</strong>
+{% endmacro %}
+
+{% block conteudo %}
+<h1>Meses</h1>
+{% if not meses %}
+<p class="cartao">Nenhuma nota ainda. <a href="/importar">Importar a primeira</a></p>
+{% else %}
+{% if meses | length == 1 %}
+<p class="cartao">Só há notas de {{ depois | mes }}. A comparação aparece quando houver
+  notas de outro mês.</p>
+{% else %}
+<form id="periodo" method="get" action="/meses" class="periodo">
+  {% for nome, rotulo, atual in [("antes", "De", antes), ("depois", "Para", depois)] %}
+  <label>{{ rotulo }}
+    <select name="{{ nome }}">
+      {% for opcao in meses %}
+      <option value="{{ opcao.strftime('%Y-%m') }}" {% if opcao == atual %}selected{% endif %}>{{ opcao | mes }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  <button type="submit">Comparar</button>
+</form>
+{% endif %}
+{% if incompleto %}<p class="suave">O mês atual ainda não terminou: os valores vão mudar.</p>{% endif %}
+
+<div class="blocos">
+<section class="cartao pilha">
+  <h2>Total de {{ depois | mes }}</h2>
+  <strong class="total">{{ resumo.total_pago | dinheiro }}</strong>
+  {% if total is defined %}
+  {% if total.total %}
+  <p class="{{ 'erro' if total.total > 0 else 'sucesso' }}"><strong>{{ "▲" if total.total > 0 else "▼" }}
+    {{ total.total | abs | dinheiro }} {{ "a mais" if total.total > 0 else "a menos" }}</strong>
+    que em {{ antes | mes }}{% if percentual is not none %} ({{ percentual | porcentagem }}){% endif %}</p>
+  {% else %}
+  <p>= Mesmo gasto de {{ antes | mes }}</p>
+  {% endif %}
+  <h3>Por que mudou</h3>
+  <ul class="lista barras">
+    {% for nome, valor, largura in causas %}
+    <li><span>{{ nome }}</span>{{ variou(valor) }}{{ barra(valor, largura) }}</li>
+    {% endfor %}
+  </ul>
+  <details>
+    <summary>Como ler</summary>
+    <ul class="leitura">
+      <li><strong>Preços:</strong> quanto o gasto mudou porque os preços mudaram.</li>
+      <li><strong>Quantidades:</strong> quanto mudou porque você comprou mais ou menos.</li>
+      <li><strong>Entrou ou saiu:</strong> itens comprados em só um dos meses, descontos
+        e itens sem padronizar.</li>
+    </ul>
+    <p>As três partes somam a diferença total.</p>
+  </details>
+  {% endif %}
+</section>
+
+{% if colunas | length > 1 %}
+<section class="cartao pilha">
+  <h2>Gasto por mês (R$)</h2>
+  <p class="suave">De {{ colunas[0].mes | mes }} a {{ colunas[-1].mes | mes }}</p>
+  <svg class="colunas" viewBox="0 0 320 150" role="img"
+       aria-label="Gasto por mês, de {{ colunas[0].mes | mes }} a {{ colunas[-1].mes | mes }}">
+    <line x1="0" x2="320" y1="126" y2="126"/>
+    {% for coluna in colunas %}
+    <g {% if coluna.escolhido %}class="escolhido"{% endif %}>
+      <title>{{ coluna.mes | mes }}: {{ coluna.gasto | dinheiro }}</title>
+      {% if coluna.gasto %}<path d="{{ coluna.desenho }}"/>{% endif %}
+      {% if coluna.rotulo %}<text x="{{ coluna.centro }}" y="{{ coluna.topo - 6 }}">{{ coluna.rotulo }}</text>{% endif %}
+      <text class="eixo" x="{{ coluna.centro }}" y="143">{{ (coluna.mes | mes)[:3] }}</text>
+    </g>
+    {% endfor %}
+  </svg>
+  <details>
+    <summary>Ver todos os valores</summary>
+    <ul class="lista valores-dos-meses">
+      {% for coluna in colunas | reverse %}
+      <li><span>{{ coluna.mes | mes }}</span><strong>{{ coluna.gasto | dinheiro }}</strong></li>
+      {% endfor %}
+    </ul>
+  </details>
+</section>
+{% endif %}
+</div>
+
+{% if pendente %}
+<p class="cartao">{{ pendente | dinheiro }} em itens sem padronizar ficam fora da análise por
+  item. <a href="/produtos">Padronizar</a></p>
+{% endif %}
+
+<section class="cartao pilha">
+  <h2>Por categoria</h2>
+  <ul class="lista barras categorias">
+    {% if total is defined %}
+    {% for nome, variacao, largura in categorias %}
+    <li><span>{{ nome }}</span>{{ variou(variacao.total) }}
+      <span class="suave">{{ variacao.antes | dinheiro }} → {{ variacao.depois | dinheiro }}</span>
+      {{ barra(variacao.total, largura) }}</li>
+    {% endfor %}
+    {% else %}
+    {% for nome, gasto, largura in gastos %}
+    <li><span>{{ nome }}</span><strong>{{ gasto | dinheiro }}</strong>
+      <svg class="barra" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ largura if gasto > 0 else 0 }}" height="8"/></svg></li>
+    {% endfor %}
+    {% endif %}
+  </ul>
+</section>
+
+{% if total is defined and comparacoes %}
+<section class="cartao pilha">
+  <h2 id="titulo-itens">Por item</h2>
+  <table class="itens" role="table" aria-labelledby="titulo-itens">
+    <thead role="rowgroup">
+      <tr role="row">
+        {% for coluna in ["Produto", "Preço antes", "Preço depois", "Mudança do preço", "Qtd. antes", "Qtd. depois", "Gasto antes", "Gasto depois", "Diferença", "Pelo preço", "Pela quantidade"] %}
+        <th role="columnheader" scope="col">{{ coluna }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {% for c in comparacoes %}
+      {% set unidade, v, mudou = c.consumo.unidade, c.variacao, c.variacao_do_preco %}
+      <tr role="row">
+        <th role="rowheader" scope="row">{{ c.consumo.produto }}
+          {% if not c.antes %}<span class="suave">só em {{ depois | mes }}</span>{% endif %}
+          {% if not c.depois %}<span class="suave">só em {{ antes | mes }}</span>{% endif %}</th>
+        <td role="cell" data-rotulo="Preço antes">{% if c.antes %}{{ c.antes.preco | dinheiro }}/{{ unidade }}{% else %}–{% endif %}</td>
+        <td role="cell" data-rotulo="Preço depois">{% if c.depois %}{{ c.depois.preco | dinheiro }}/{{ unidade }}{% else %}–{% endif %}</td>
+        <td role="cell" data-rotulo="Preço mudou">
+          {%- if mudou is none %}–
+          {%- elif mudou | porcentagem == "0,0%" %}= igual
+          {%- else %}<strong class="{{ 'erro' if mudou > 0 else 'sucesso' }}">{{ "▲" if mudou > 0 else "▼" }} {{ mudou | porcentagem }}</strong>{% endif -%}
+        </td>
+        <td role="cell" data-rotulo="Qtd. antes">{% if c.antes %}{{ c.antes.quantidade | quantidade }} {{ unidade }}{% else %}–{% endif %}</td>
+        <td role="cell" data-rotulo="Qtd. depois">{% if c.depois %}{{ c.depois.quantidade | quantidade }} {{ unidade }}{% else %}–{% endif %}</td>
+        <td role="cell" data-rotulo="Gasto antes">{{ v.antes | dinheiro }}</td>
+        <td role="cell" data-rotulo="Gasto depois">{{ v.depois | dinheiro }}</td>
+        <td role="cell" data-rotulo="Diferença">{{ variou(v.total) }}</td>
+        <td role="cell" data-rotulo="Pelo preço">{% if c.antes and c.depois %}{{ v.efeito_preco | diferenca }}{% else %}–{% endif %}</td>
+        <td role="cell" data-rotulo="Pela quantidade">{% if c.antes and c.depois %}{{ v.efeito_quantidade | diferenca }}{% else %}–{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% elif consumos %}
+<section class="cartao pilha">
+  <h2 id="titulo-itens">Por item</h2>
+  <table class="itens" role="table" aria-labelledby="titulo-itens">
+    <thead role="rowgroup">
+      <tr role="row">
+        {% for coluna in ["Produto", "Categoria", "Quantidade", "Preço médio", "Gasto"] %}
+        <th role="columnheader" scope="col">{{ coluna }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {% for c in consumos %}
+      <tr role="row">
+        <th role="rowheader" scope="row">{{ c.produto }}</th>
+        <td role="cell" data-rotulo="Categoria">{{ c.categoria }}</td>
+        <td role="cell" data-rotulo="Quantidade">{{ c.quantidade | quantidade }} {{ c.unidade }}</td>
+        <td role="cell" data-rotulo="Preço médio">{{ c.preco | dinheiro }}/{{ c.unidade }}</td>
+        <td role="cell" data-rotulo="Gasto"><strong>{{ c.gasto | dinheiro }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

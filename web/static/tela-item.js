@@ -16,6 +16,8 @@ export function mostrarItem(novo) {
   $("item-descricoes").textContent = item.padronizado
     ? item.descricoes.join(", ")
     : "Ainda não padronizado: confira o tamanho, estimado pela descrição.";
+  $("padronizar").hidden = item.padronizado;
+  $("padronizar").href = `/produtos?busca=${encodeURIComponent(item.descricoes[0])}`;
   $("ultimo-preco").textContent = porUnidade(ultima.preco);
   $("ultimo-onde").textContent = onde(ultima);
   $("menor-preco").textContent = porUnidade(menor.preco);

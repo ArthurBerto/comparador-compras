@@ -18,7 +18,7 @@
   <main>
     {% if menu is not defined %}
     <nav aria-label="Principal">
-      {% for endereco, nome in [("/", "Buscar"), ("/importar", "Importar"), ("/notas", "Notas")] %}
+      {% for endereco, nome in [("/", "Buscar"), ("/importar", "Importar"), ("/notas", "Notas"), ("/produtos", "Produtos"), ("/meses", "Meses")] %}
       <a href="{{ endereco }}" {% if request.url.path == endereco %}aria-current="page"{% endif %}>{{ nome }}</a>
       {% endfor %}
     </nav>

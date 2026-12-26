@@ -12,11 +12,11 @@ from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import Session
 
 from comparador.banco import BancoIndisponivel, criar_engine, traduzir_erros
-from comparador.formato import dinheiro
+from comparador.formato import diferenca, dinheiro
 
 PASTA = Path(__file__).parent
 templates = Jinja2Templates(directory=PASTA / "templates")
-templates.env.filters["dinheiro"] = dinheiro
+templates.env.filters |= {"dinheiro": dinheiro, "diferenca": diferenca}
 
 # Uma engine por processo, criada só no primeiro uso.
 engine_compartilhada = lru_cache(maxsize=1)(criar_engine)
