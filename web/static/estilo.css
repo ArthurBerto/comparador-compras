@@ -466,6 +466,126 @@ button.link {
   }
 }
 
+nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+nav a {
+  padding: 0.5rem 0;
+  text-decoration: none;
+}
+
+nav a[aria-current] {
+  color: var(--texto);
+  font-weight: 700;
+  border-bottom: 3px solid var(--destaque);
+}
+
+.sucesso {
+  color: var(--barato);
+}
+
+.cartao.sucesso {
+  background: var(--fundo-barato);
+  border-color: transparent;
+}
+
+button.perigo {
+  color: var(--erro);
+  background: transparent;
+  border-color: var(--erro);
+}
+
+.pilha,
+.revisao {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pilha > * {
+  min-width: 0;
+}
+
+.lista {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  list-style: none;
+}
+
+.lista:not(.cartao) {
+  padding: 0;
+}
+
+ol {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+summary {
+  min-height: 3rem;
+  padding: 0.75rem 0;
+  font-weight: 600;
+  color: var(--destaque);
+  cursor: pointer;
+}
+
+details.cartao {
+  padding-block: 0.25rem;
+}
+
+details[open] {
+  padding-bottom: 1rem;
+}
+
+input[type="file"] {
+  padding: 0.625rem;
+  font-size: 1rem;
+}
+
+.copiar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.375rem 0;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  min-width: 0;
+}
+
+legend {
+  float: left; /* mantém o título dentro da borda do cartão */
+  grid-column: 1 / -1;
+  font-weight: 700;
+}
+
+.revisao label {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.revisao :is(input, select) {
+  color: var(--texto);
+}
+
+.revisao label:first-of-type {
+  grid-column: 1 / -1;
+}
+
 @media (min-width: 60rem) {
   main {
     max-width: 64rem;
@@ -514,6 +634,22 @@ button.link {
     color: var(--suave);
     font-size: 0.875rem;
     font-weight: 400;
+  }
+
+  .linha-loja {
+    grid-template-columns: 3fr 1fr 1fr;
+  }
+
+  .linha-item {
+    grid-template-columns: 3fr 1fr 1fr 1fr 1fr;
+  }
+
+  .revisao label:first-of-type {
+    grid-column: auto;
+  }
+
+  .revisao button {
+    max-width: 20rem;
   }
 
   .historico :is(th, td):nth-child(-n + 2) {

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Importar notas{% endblock %}
+{% block cabeca %}<script type="module" src="/static/importar.js"></script>{% endblock %}
+{% block conteudo %}
+<h1>Importar notas</h1>
+
+<section class="cartao pilha">
+  <h2>Enviar arquivos</h2>
+  <label for="arquivos">PDF ou HTML da Consulta Completa. Pode escolher vários.</label>
+  <input id="arquivos" type="file" accept=".pdf,.html,.htm" multiple>
+  <p id="andamento" class="suave" role="status"></p>
+  <ul id="enviados" class="lista"></ul>
+</section>
+
+<section class="cartao pilha">
+  <h2>Enviar pelo iPhone, sem PDF</h2>
+  <ol>
+    <li>Aponte a câmera para o QR Code da nota e abra o link no <strong>Safari</strong>.</li>
+    <li>Resolva o captcha e espere a lista de itens aparecer.</li>
+    <li>Toque em <strong>Compartilhar</strong> e em <strong>Salvar nota</strong>.</li>
+  </ol>
+
+  <details>
+    <summary>Criar o atalho “Salvar nota” (só na primeira vez)</summary>
+    <ol>
+      <li>Em <strong>Ajustes &gt; Apps &gt; Atalhos &gt; Avançado</strong>, ative
+        <strong>Permitir Execução de Scripts</strong>.</li>
+      <li>No app <strong>Atalhos</strong>, crie um atalho chamado
+        <strong>Salvar nota</strong>. Nos detalhes, ative <strong>Mostrar na Folha de
+        Compartilhamento</strong> e aceite só <strong>Páginas web do Safari</strong>.</li>
+      <li>Adicione a ação <strong>Executar JavaScript em Página da Web</strong> e troque
+        o texto por:
+        <span class="copiar"><code>completion(document.documentElement.outerHTML + " " + location.href);</code>
+        <button type="button" class="secundario">Copiar</button></span></li>
+      <li>Adicione <strong>Obter Conteúdo da URL</strong>, com este endereço:
+        <span class="copiar"><code>{{ endereco_de_envio }}</code>
+        <button type="button" class="secundario">Copiar</button></span></li>
+      <li>Nessa ação, escolha o método <strong>POST</strong> e o corpo
+        <strong>JSON</strong>, com dois campos de <strong>Texto</strong>:
+        <ul>
+          <li><code>pagina</code>: o <strong>Resultado do JavaScript</strong></li>
+          <li><code>chave</code>: a chave de envio abaixo
+            <span class="copiar"><code>{{ chave_de_envio }}</code>
+            <button type="button" class="secundario">Copiar</button></span></li>
+        </ul></li>
+      <li>Adicione <strong>Mostrar Resultado</strong>, com o <strong>Conteúdo da
+        URL</strong>.</li>
+    </ol>
+    <p class="suave">A chave de envio só permite enviar notas. Não a compartilhe.</p>
+  </details>
+</section>
+{% endblock %}

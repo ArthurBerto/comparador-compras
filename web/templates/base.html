@@ -11,6 +11,13 @@
 </head>
 <body>
   <main>
+    {% if menu is not defined %}
+    <nav aria-label="Principal">
+      {% for endereco, nome in [("/", "Buscar"), ("/importar", "Importar"), ("/notas", "Notas")] %}
+      <a href="{{ endereco }}" {% if request.url.path == endereco %}aria-current="page"{% endif %}>{{ nome }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
     {% block conteudo %}{% endblock %}
   </main>
 </body>

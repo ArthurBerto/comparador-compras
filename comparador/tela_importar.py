@@ -1,7 +1,5 @@
 """Tela de importação: enviar o arquivo, revisar e salvar."""
 
-from decimal import Decimal
-
 import pandas as pd
 import streamlit as st
 from sqlalchemy import Engine
@@ -10,19 +8,14 @@ from sqlalchemy.orm import Session
 from comparador.formato import decimal, escapar, reais
 from comparador.nfce import ItemLido, NotaInvalida, NotaLida, ler_html, ler_pdf
 from comparador.notas import (
+    TIPOS_DE_LOJA,
     NotaDuplicada,
     buscar_loja,
     conferir,
     nota_existe,
     salvar_nota,
+    sugerir_desconto,
 )
-
-TIPOS_DE_LOJA = {
-    "supermercado": "Supermercado",
-    "acougue": "Açougue",
-    "hortifruti": "Hortifrúti",
-    "outro": "Outro",
-}
 
 
 def mostrar(engine: Engine) -> None:
@@ -81,13 +74,11 @@ def _revisar(sessao: Session, nota: NotaLida, origem: str) -> None:
 
     itens = _editar_itens(nota)
 
-    # Esta página do portal não mostra o desconto; a diferença é uma sugestão.
-    soma_original = sum(item.valor_total for item in nota.itens)
     desconto = decimal(
         st.number_input(
             "Desconto (R\\$)",
             min_value=0.0,
-            value=float(max(soma_original - nota.valor_total, Decimal(0))),
+            value=float(sugerir_desconto(nota)),
             format="%.2f",
             help="Sugerido pela diferença entre a soma dos itens e o total da nota.",
             key=f"desconto_{nota.chave_acesso}",

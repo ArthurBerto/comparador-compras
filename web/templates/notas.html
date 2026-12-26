@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Notas salvas{% endblock %}
+{% block conteudo %}
+<h1>Notas salvas</h1>
+<p class="suave">{{ notas | length }} {{ "nota" if notas | length == 1 else "notas" }}</p>
+<ul class="resultados">
+  {% for nota, avisos in notas %}
+  <li class="cartao resultado">
+    <a class="nome" href="/notas/{{ nota.id }}">{{ nota.loja.nome }}</a>
+    <strong class="preco">{{ nota.valor_total | dinheiro }}</strong>
+    <span class="compra">{{ nota.data_emissao.strftime("%d/%m/%Y") }} · {{ nota.itens | length }} {{ "item" if nota.itens | length == 1 else "itens" }}</span>
+    {% if avisos %}<span class="aviso erro">⚠ Os valores não batem: confira</span>{% endif %}
+  </li>
+  {% else %}
+  <li class="cartao">Nenhuma nota ainda. <a href="/importar">Importar a primeira</a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

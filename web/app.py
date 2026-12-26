@@ -3,30 +3,17 @@
 import os
 import re
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
-from functools import lru_cache
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from sqlalchemy import Engine
-from sqlalchemy.exc import ArgumentError
-from sqlalchemy.orm import Session
 
-from comparador.banco import (
-    BancoIndisponivel,
-    conferir_banco,
-    criar_engine,
-    traduzir_erros,
-)
+from comparador.banco import BancoIndisponivel, conferir_banco
 from comparador.busca import ItemPago, listar_precos
-from web import acesso
+from web import acesso, telas_de_notas
+from web.comum import PASTA, abrir_sessao, templates, usar_banco
 
-PASTA = Path(__file__).parent
 CABECALHOS = {
     "Content-Security-Policy": (
         "default-src 'self'; base-uri 'none'; form-action 'self'; "
@@ -40,10 +27,7 @@ CABECALHOS = {
 # Sem as páginas de documentação automáticas: elas descreveriam o site a qualquer um.
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
-templates = Jinja2Templates(directory=PASTA / "templates")
-
-# Uma engine por processo, criada só no primeiro uso.
-engine_compartilhada = lru_cache(maxsize=1)(criar_engine)
+app.include_router(telas_de_notas.router)
 
 
 @app.middleware("http")
@@ -53,7 +37,8 @@ async def proteger(request: Request, call_next):
     A regra vale por padrão: uma página nova já nasce protegida.
     """
     caminho = request.url.path
-    publico = caminho == "/entrar" or caminho.startswith("/static/")
+    # O atalho do iPhone não tem o cookie: /api/notas confere a chave de envio.
+    publico = caminho in ("/entrar", "/api/notas") or caminho.startswith("/static/")
     if publico or acesso.cookie_valido(request.cookies.get(acesso.COOKIE)):
         resposta = await call_next(request)
     else:
@@ -112,12 +97,18 @@ def busca(request: Request):
 
 @app.get("/precos.json")
 def precos():
-    try:
-        with usar_banco() as engine, Session(engine) as sessao:
-            itens = listar_precos(sessao)
-    except BancoIndisponivel as falha:
-        return JSONResponse({"erro": str(falha)}, status_code=503)
-    return {"itens": [resumir_item(item) for item in itens]}
+    with abrir_sessao() as sessao:
+        return {"itens": [resumir_item(item) for item in listar_precos(sessao)]}
+
+
+@app.exception_handler(BancoIndisponivel)
+def avisar_banco_indisponivel(request: Request, falha: BancoIndisponivel):
+    """Uma página para quem navega; JSON para os scripts da página."""
+    if "text/html" in request.headers.get("accept", ""):
+        return templates.TemplateResponse(
+            request, "erro.html", {"erro": str(falha)}, status_code=503
+        )
+    return JSONResponse({"erro": str(falha)}, status_code=503)
 
 
 def resumir_item(item: ItemPago) -> dict:
@@ -163,21 +154,6 @@ def velocidade(request: Request):
         },
         status_code=503 if erro else 200,
     )
-
-
-@contextmanager
-def usar_banco() -> Iterator[Engine]:
-    """Entrega a engine; qualquer falha vira BancoIndisponivel."""
-    if not os.environ.get("DATABASE_URL"):
-        raise BancoIndisponivel(
-            "Banco não configurado: cadastre DATABASE_URL no Vercel."
-        )
-    try:
-        engine = engine_compartilhada()
-    except ArgumentError:
-        raise BancoIndisponivel("DATABASE_URL está em um formato inválido.") from None
-    with traduzir_erros():
-        yield engine
 
 
 def regiao_do_banco() -> str:
