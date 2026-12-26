@@ -102,6 +102,7 @@ def test_aceita_cnpj_com_letras(sessao):
         ({"chave_acesso": "0" * 43}, "ck_notas_chave_valida"),
         ({"desconto": Decimal("-1")}, "ck_notas_desconto_nao_negativo"),
         ({"valor_total": Decimal("-1")}, "ck_notas_total_nao_negativo"),
+        ({"chave_acesso": None}, "ck_notas_chave_presente"),
         ({"origem": "foto"}, "ck_notas_origem_valida"),
     ],
 )
@@ -190,7 +191,18 @@ def test_migracao_0003_preserva_as_padronizacoes(engine, alembic_config):
         assert (apelido.produto.nome_padrao, apelido.marca) == ("Arroz", None)
 
 
-@pytest.mark.parametrize("versao", ["base", "0001", "0002"])
+def test_migracao_0004_nao_apaga_notas_digitadas_ao_voltar(
+    engine, alembic_config, sessao
+):
+    loja = nova_loja(cnpj=None)
+    sessao.add(nova_nota(loja, chave_acesso=None, origem="digitada"))
+    sessao.commit()
+    with pytest.raises(IntegrityError):
+        command.downgrade(alembic_config, "0003")
+    assert sessao.scalar(select(func.count(Nota.id))) == 1
+
+
+@pytest.mark.parametrize("versao", ["base", "0001", "0002", "0003"])
 def test_avisa_quando_falta_migracao(engine, alembic_config, versao):
     assert conferir_banco(engine) == 0
     command.downgrade(alembic_config, versao)
