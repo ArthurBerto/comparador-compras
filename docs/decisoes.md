@@ -230,3 +230,14 @@ O aparelho baixa todos os arquivos de uma versão antes de trocar a anterior. As
 página nova nunca roda com um script antigo.
 **Custo:** depois de publicar, a primeira abertura ainda mostra a versão anterior. A nova
 aparece na abertura seguinte.
+
+## 38. Gráficos prontos no servidor
+
+Os gráficos da tela Meses são desenhos SVG simples, feitos no servidor. O celular não
+baixa nenhuma biblioteca, e os mesmos valores aparecem em texto ao lado.
+**Custo:** não há interação, como aproximar ou filtrar no gráfico.
+
+## 39. Vermelho e verde sempre com sinal
+
+Na tela Meses, gastar mais é vermelho com ▲ e +, e gastar menos é verde com ▼ e −. As
+barras também mudam de lado. Assim, a cor nunca é a única pista.

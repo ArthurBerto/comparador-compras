@@ -93,23 +93,23 @@ A página recebida não é armazenada, e o destinatário (nome e CPF) não é li
 
 ## Padronizar produtos
 
-Na aba **Produtos** do Streamlit, cada descrição nova recebe uma sugestão. Confira e escolha a
-categoria; na próxima nota, o item é reconhecido sozinho.
+Na tela **Produtos**, cada descrição nova recebe uma sugestão. Confira e escolha a
+categoria; na próxima nota, o item é reconhecido sozinho. Só os itens com categoria são
+salvos, então dá para fazer aos poucos.
 
 - **Produto:** use o mesmo nome para tudo que você quer comparar entre si.
-- **Comparar por:** kg, L ou un.
-- **Fator:** quanto cada unidade vendida contém. Pacote de 5 kg tem fator 5; garrafa
-  de 900 ml, comparada em litros, tem fator 0,9.
+- **Contém** e **Medida:** quanto há em cada unidade vendida. Um pacote de 5 kg contém
+  5 kg; uma garrafa de 900 ml contém 0,9 L.
 
-Errou? Escolha o item em **Corrigir uma padronização** e refaça.
+Errou? Abra **Já padronizados**, toque em **Desfazer** e refaça.
 
 ## Comparar meses
 
-Na aba **Comparar** do Streamlit, com notas de um só mês, o app mostra o gasto e o preço médio.
-Com dois meses ou mais, mostra a variação dividida em:
+Na tela **Meses**, com notas de um só mês, o site mostra o gasto e o preço médio. Com dois
+meses ou mais, mostra o gasto por mês e por que ele mudou:
 
-- **Efeito preço:** variação do preço × quantidade média dos dois meses.
-- **Efeito quantidade:** variação da quantidade × preço médio dos dois meses.
+- **Preços:** variação do preço × quantidade média dos dois meses.
+- **Quantidades:** variação da quantidade × preço médio dos dois meses.
 - **Entrou ou saiu:** o que foi comprado em só um dos meses, descontos e itens sem
   padronizar.
 
