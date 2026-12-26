@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "desenhos.html" as desenhos %}
 {% block titulo %}Meses{% endblock %}
 {% block cabeca %}<script type="module" src="/static/meses.js"></script>{% endblock %}
 
@@ -16,7 +17,11 @@
 {% block conteudo %}
 <h1>Meses</h1>
 {% if not meses %}
-<p class="cartao">Nenhuma nota ainda. <a href="/importar">Importar a primeira</a></p>
+<div class="cartao vazio">
+  {{ desenhos.ilustra("cesta") }}
+  <p>Nenhuma nota ainda.</p>
+  <a class="botao" href="/importar">Importar a primeira</a>
+</div>
 {% else %}
 {% if meses | length == 1 %}
 <p class="cartao">Só há notas de {{ depois | mes }}. A comparação aparece quando houver
@@ -39,7 +44,7 @@
 
 <div class="blocos">
 <section class="cartao pilha">
-  <h2>Total de {{ depois | mes }}</h2>
+  <h2>{{ desenhos.bola("dinheiro", "amarelo") }}Total de {{ depois | mes }}</h2>
   <strong class="total">{{ resumo.total_pago | dinheiro }}</strong>
   {% if total is defined %}
   {% if total.total %}
@@ -70,7 +75,7 @@
 
 {% if colunas | length > 1 %}
 <section class="cartao pilha">
-  <h2>Gasto por mês (R$)</h2>
+  <h2>{{ desenhos.bola("meses", "roxo") }}Gasto por mês (R$)</h2>
   <p class="suave">De {{ colunas[0].mes | mes }} a {{ colunas[-1].mes | mes }}</p>
   <svg class="colunas" viewBox="0 0 320 150" role="img"
        aria-label="Gasto por mês, de {{ colunas[0].mes | mes }} a {{ colunas[-1].mes | mes }}">
@@ -103,16 +108,16 @@
 
 <section class="cartao pilha">
   <h2>Por categoria</h2>
-  <ul class="lista barras categorias">
+  <ul class="lista barras categorias-do-mes">
     {% if total is defined %}
     {% for nome, variacao, largura in categorias %}
-    <li><span>{{ nome }}</span>{{ variou(variacao.total) }}
+    <li>{{ desenhos.ilustra(nome) }}<span>{{ nome }}</span>{{ variou(variacao.total) }}
       <span class="suave">{{ variacao.antes | dinheiro }} → {{ variacao.depois | dinheiro }}</span>
       {{ barra(variacao.total, largura) }}</li>
     {% endfor %}
     {% else %}
     {% for nome, gasto, largura in gastos %}
-    <li><span>{{ nome }}</span><strong>{{ gasto | dinheiro }}</strong>
+    <li>{{ desenhos.ilustra(nome) }}<span>{{ nome }}</span><strong>{{ gasto | dinheiro }}</strong>
       <svg class="barra" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ largura if gasto > 0 else 0 }}" height="8"/></svg></li>
     {% endfor %}
     {% endif %}

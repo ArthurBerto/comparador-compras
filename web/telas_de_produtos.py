@@ -5,11 +5,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from comparador.formato import ler_numero, normalizar, numero
-from comparador.modelos import Apelido, Produto
+from comparador.modelos import Apelido, Item, Produto
 from comparador.produtos import (
     CATEGORIAS,
     UNIDADES_BASE,
@@ -40,7 +40,7 @@ MAIOR_FATOR = 1_000_000  # limite da coluna no banco
 
 
 @router.get("/produtos")
-def mostrar_produtos(request: Request, busca: str = "", salvos: int = 0):
+def mostrar_produtos(request: Request, busca: str = "", salvos: int = 0, ver: str = ""):
     with abrir_sessao() as sessao:
         termo = normalizar(busca)
         pendentes = [
@@ -56,7 +56,7 @@ def mostrar_produtos(request: Request, busca: str = "", salvos: int = 0):
             for p in listar_pendentes(sessao)
             if termo in normalizar(p.descricao)
         ]
-        return pagina(request, sessao, pendentes, busca=busca, salvos=salvos)
+        return pagina(request, sessao, pendentes, busca=busca, salvos=salvos, ver=ver)
 
 
 @router.post("/produtos")
@@ -132,7 +132,7 @@ def corrigir_padronizacao(
             editar(sessao, apelido, validar(digitado))
         except PadronizacaoInvalida as erro:
             return pagina_de_edicao(request, sessao, apelido, digitado, str(erro))
-    return RedirectResponse("/produtos?salvos=1", status_code=303)
+    return RedirectResponse("/produtos?ver=catalogo&salvos=1", status_code=303)
 
 
 @router.post("/produtos/{apelido_id}/desfazer")
@@ -171,18 +171,34 @@ def pagina(
     *,
     busca: str = "",
     salvos: int = 0,
+    ver: str = "",
     erro: str | None = None,
 ):
-    grupos = groupby(listar_apelidos(sessao), key=lambda apelido: apelido.produto)
+    apelidos = listar_apelidos(sessao)
+    grupos = groupby(apelidos, key=lambda apelido: apelido.produto)
+    sem_apelido = (
+        select(Item.descricao_original, Item.unidade)
+        .where(Item.apelido_id.is_(None))
+        .distinct()
+        .subquery()
+    )
+    faltam = sessao.scalar(select(func.count()).select_from(sem_apelido))
+    if ver not in ("pendentes", "catalogo"):
+        # Sem nada a fazer, abre direto no catálogo.
+        ver = "pendentes" if faltam or busca or erro or not apelidos else "catalogo"
     return templates.TemplateResponse(
         request,
         "produtos.html",
         {
             "pendentes": pendentes[:POR_PAGINA],
             "total": len(pendentes),
+            "ver": ver,
+            "feitos": len(apelidos),
+            "faltam": faltam,
+            "usadas": {apelido.produto.categoria.nome for apelido in apelidos},
             "padronizados": [
-                (produto, [(a, numero(a.fator_conversao)) for a in apelidos])
-                for produto, apelidos in grupos
+                (produto, [(a, numero(a.fator_conversao)) for a in grupo])
+                for produto, grupo in grupos
             ],
             **opcoes(sessao),
             "busca": busca,

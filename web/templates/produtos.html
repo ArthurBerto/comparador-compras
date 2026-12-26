@@ -1,14 +1,38 @@
 {% extends "base.html" %}
+{% import "desenhos.html" as desenhos %}
 {% import "campos_do_produto.html" as campos %}
 {% block titulo %}Produtos{% endblock %}
-{% block cabeca %}<script type="module" src="/static/produtos.js"></script>{% endblock %}
+{% block cabeca %}
+<link rel="modulepreload" href="/static/desenhos.js">
+<script type="module" src="/static/produtos.js"></script>
+{% endblock %}
 {% block conteudo %}
 <h1>Produtos</h1>
 {% if salvos %}<p class="cartao sucesso" role="status">{{ salvos }} {{ "item salvo" if salvos == 1 else "itens salvos" }}.</p>{% endif %}
 {% if erro %}<p class="cartao erro" role="alert">{{ erro }} Nada foi salvo.</p>{% endif %}
 
+<ul class="numeros">
+  <li class="cartao numero">
+    {{ desenhos.bola("certo", "verde") }}
+    <div>
+      <span class="suave">Itens padronizados</span>
+      <strong>{{ feitos }} de {{ feitos + faltam }}</strong>
+      <progress max="{{ feitos + faltam or 1 }}" value="{{ feitos }}" aria-label="Itens padronizados"></progress>
+    </div>
+  </li>
+  {{ desenhos.numero("produto", "amarelo", "Produtos", padronizados | length) }}
+  {{ desenhos.numero("etiqueta", "roxo", "Marcas", marcas | length) }}
+</ul>
+
+<nav class="filtros" aria-label="Partes desta tela">
+  {% for valor, nome, quantos in [("pendentes", "Para padronizar", faltam), ("catalogo", "Catálogo", padronizados | length)] %}
+  <a href="/produtos?ver={{ valor }}" {% if valor == ver %}aria-current="page"{% endif %}>{{ nome }} <span class="conta">{{ quantos }}</span></a>
+  {% endfor %}
+</nav>
+
+{% if ver == "pendentes" %}
 {% if busca %}
-<p>Mostrando “{{ busca }}”. <a href="/produtos">Ver todos</a></p>
+<p>Mostrando “{{ busca }}”. <a href="/produtos?ver=pendentes">Ver todos</a></p>
 {% endif %}
 {% if pendentes %}
 <h2>{{ total }} sem padronizar</h2>
@@ -19,7 +43,7 @@
 <form method="post" action="/produtos" class="revisao">
   {% for p in pendentes %}
   <fieldset class="cartao linha-produto">
-    <legend>{{ p.descricao }}</legend>
+    <legend>{{ desenhos.ilustra(p.categoria) }}{{ p.descricao }}</legend>
     <input type="hidden" name="descricao" value="{{ p.descricao }}">
     <input type="hidden" name="unidade" value="{{ p.unidade }}">
     {{ campos.do_produto(p, categorias, medidas) }}
@@ -29,29 +53,43 @@
 </form>
 {{ campos.listas(produtos, marcas) }}
 {% else %}
-<p class="cartao">Nenhum item para padronizar.</p>
+<div class="cartao vazio">
+  {{ desenhos.ilustra("cesta") }}
+  <p>Nenhum item para padronizar.</p>
+</div>
 {% endif %}
 
-{% if padronizados %}
-<details class="cartao">
-  <summary>Já padronizados ({{ padronizados | length }})</summary>
-  <ul class="lista produtos">
-    {% for produto, apelidos in padronizados %}
-    <li>
-      <strong>{{ produto.nome_padrao }}</strong>
-      <span class="suave">{{ produto.categoria.nome }} · por {{ produto.unidade_base }}</span>
-      <ul class="lista">
-        {% for apelido, fator in apelidos %}
-        <li class="apelido">
-          <span>{{ apelido.descricao_original }}
-            <span class="suave">{% if apelido.marca %}{{ apelido.marca }} · {% endif %}1 {{ apelido.unidade }} = {{ fator }} {{ produto.unidade_base }}</span></span>
-          <a href="/produtos/{{ apelido.id }}" aria-label="Editar {{ apelido.descricao_original }}">Editar</a>
-        </li>
-        {% endfor %}
-      </ul>
-    </li>
-    {% endfor %}
-  </ul>
-</details>
+{% else %}
+<label for="filtro" class="so-leitor">Buscar no catálogo</label>
+<input id="filtro" type="search" placeholder="Buscar produto, marca ou descrição" autocomplete="off" enterkeyhint="search">
+<div class="filtros" role="group" aria-label="Filtrar por categoria">
+  <button type="button" data-categoria="" aria-pressed="true">Todas</button>
+  {% for categoria in categorias if categoria in usadas %}
+  <button type="button" data-categoria="{{ categoria }}" aria-pressed="false">{{ desenhos.ilustra(categoria) }}{{ categoria }}</button>
+  {% endfor %}
+</div>
+<p id="nada" class="cartao" role="status" hidden>Nenhum produto encontrado.</p>
+<ul class="catalogo">
+  {% for produto, apelidos in padronizados %}
+  <li class="cartao" data-categoria="{{ produto.categoria.nome }}">
+    <div class="capa">
+      {{ desenhos.ilustra(produto.categoria.nome) }}
+      <div>
+        <a class="nome" href="/#{{ produto.id }}">{{ produto.nome_padrao }}</a>
+        <span class="suave">{{ produto.categoria.nome }} · por {{ produto.unidade_base }}</span>
+      </div>
+    </div>
+    <ul class="lista">
+      {% for apelido, fator in apelidos %}
+      <li class="apelido">
+        <span>{{ apelido.descricao_original }}
+          <span class="suave">{% if apelido.marca %}<strong>{{ apelido.marca }}</strong> · {% endif %}1 {{ apelido.unidade }} = {{ fator }} {{ produto.unidade_base }}</span></span>
+        <a class="redondo" href="/produtos/{{ apelido.id }}" aria-label="Editar {{ apelido.descricao_original }}">{{ desenhos.icone("editar") }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </li>
+  {% endfor %}
+</ul>
 {% endif %}
 {% endblock %}

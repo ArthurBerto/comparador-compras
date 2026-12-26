@@ -1,28 +1,40 @@
+{% import "desenhos.html" as desenhos %}
 <!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>{% block titulo %}Comparador de compras{% endblock %}</title>
   <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icone-180.png">
   <link rel="manifest" href="/static/app.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Compras">
-  <meta name="theme-color" content="#f5f7f9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#12161c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#edf6e8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1511" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="/static/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/estilo.css">
   {% block cabeca %}{% endblock %}
 </head>
-<body>
-  <main>
-    {% if menu is not defined %}
+<body {% if menu is defined %}class="sem-menu"{% endif %}>
+  {% if menu is not defined %}
+  <div class="lateral">
+    <a class="marca" href="/"><img src="/static/icone.svg" alt="" width="36" height="36">Compras</a>
+    {# No celular, esta lista é a barra de baixo; no computador, fica na lateral. #}
     <nav aria-label="Principal">
-      {% for endereco, nome in [("/", "Buscar"), ("/importar", "Importar"), ("/notas", "Notas"), ("/produtos", "Produtos"), ("/meses", "Meses")] %}
-      <a href="{{ endereco }}" {% if request.url.path == endereco %}aria-current="page"{% endif %}>{{ nome }}</a>
+      {% set aqui = request.url.path %}
+      {% for endereco, nome, desenho in [("/", "Buscar", "buscar"), ("/notas", "Notas", "nota"), ("/importar", "Importar", "mais"), ("/produtos", "Produtos", "produto"), ("/meses", "Meses", "meses")] %}
+      <a href="{{ endereco }}" {% if aqui == endereco %}aria-current="page"{% elif endereco != "/" and aqui.startswith(endereco) %}aria-current="true"{% endif %}>{{ desenhos.icone(desenho) }}<span>{{ nome }}</span></a>
       {% endfor %}
     </nav>
-    {% endif %}
+    <div class="dica">
+      {{ desenhos.bola("celular", "amarelo") }}
+      <p>No iPhone, dá para salvar a nota direto do QR Code, sem PDF.</p>
+      <a class="botao" href="/importar">Ver como</a>
+    </div>
+  </div>
+  {% endif %}
+  <main>
     {% block conteudo %}{% endblock %}
   </main>
 </body>

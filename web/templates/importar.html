@@ -1,20 +1,26 @@
 {% extends "base.html" %}
+{% import "desenhos.html" as desenhos %}
 {% block titulo %}Importar notas{% endblock %}
 {% block cabeca %}<script type="module" src="/static/importar.js"></script>{% endblock %}
 {% block conteudo %}
 <h1>Importar notas</h1>
 
+<div class="blocos">
 <section class="cartao pilha">
-  <h2>Enviar arquivos</h2>
-  <label for="arquivos">PDF ou HTML da Consulta Completa. Pode escolher vários.</label>
-  <input id="arquivos" type="file" accept=".pdf,.html,.htm" multiple>
+  <h2>{{ desenhos.bola("nota", "amarelo") }}Enviar arquivos</h2>
+  <label class="soltar">
+    {{ desenhos.icone("enviar") }}
+    <strong>Escolher arquivos</strong>
+    <span class="suave">PDF ou HTML da Consulta Completa. Pode escolher vários.</span>
+    <input id="arquivos" type="file" accept=".pdf,.html,.htm" multiple>
+  </label>
   <p id="andamento" class="suave" role="status"></p>
   <ul id="enviados" class="lista"></ul>
 </section>
 
 <section class="cartao pilha">
-  <h2>Enviar pelo iPhone, sem PDF</h2>
-  <ol>
+  <h2>{{ desenhos.bola("celular", "roxo") }}Pelo iPhone, sem PDF</h2>
+  <ol class="passos">
     <li>Aponte a câmera para o QR Code da nota e abra o link no <strong>Safari</strong>.</li>
     <li>Resolva o captcha e espere a lista de itens aparecer.</li>
     <li>Toque em <strong>Compartilhar</strong> e em <strong>Salvar nota</strong>.</li>
@@ -51,4 +57,5 @@
     <p class="suave">A chave de envio só permite enviar notas. Não a compartilhe.</p>
   </details>
 </section>
+</div>
 {% endblock %}

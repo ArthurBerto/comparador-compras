@@ -18,13 +18,14 @@ from web.comum import PASTA, abrir_sessao, templates, usar_banco
 
 # Guardados no aparelho para abrir sem internet. Os ícones PNG só servem à instalação.
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("font/woff2", ".woff2")
 ARQUIVOS_DO_APARELHO = [
     "/",
     "/sem-internet",
     *(
         f"/static/{arquivo.name}"
         for arquivo in sorted((PASTA / "static").iterdir())
-        if arquivo.suffix != ".png"
+        if arquivo.suffix not in (".png", ".txt")
     ),
 ]
 # Muda sempre que uma página, um script ou um estilo muda.
@@ -158,6 +159,7 @@ def resumir_item(item: ItemPago) -> dict:
     return {
         "id": item.id,
         "nome": item.nome,
+        "categoria": item.categoria,
         "descricoes": item.descricoes,
         "unidade": item.unidade,
         "padronizado": item.padronizado,

@@ -13,9 +13,10 @@ from comparador.comparacao import (
     resumir,
 )
 from comparador.modelos import Apelido, Item, Nota, Produto
+from comparador.produtos import CATEGORIAS
 from tests.dados import popular
 from web.app import app
-from web.comum import engine_compartilhada
+from web.comum import engine_compartilhada, escolher_desenho
 from web.telas_de_meses import desenhar_colunas
 
 CHAVE = "chave-ficticia-usada-so-nos-testes-123"
@@ -124,7 +125,7 @@ def test_edita_uma_padronizacao(cliente, sessao):
     popular(sessao)
     id_ = sessao.scalar(select(Apelido.id).where(Apelido.descricao_original == "CARNE"))
     endereco = f"/produtos/{id_}"
-    assert endereco in cliente.get("/produtos").text
+    assert endereco in cliente.get("/produtos?ver=catalogo").text
     pagina = cliente.get(endereco).text
     assert 'value="Carne"' in pagina
 
@@ -138,10 +139,26 @@ def test_edita_uma_padronizacao(cliente, sessao):
     erro = cliente.post(endereco, data=dados | {"fator": "x"})
     assert erro.status_code == 422
     assert 'value="Patinho"' in erro.text
-    assert cliente.post(endereco, data=dados).status_code == 303
-    pagina = texto(cliente.get("/produtos"))
+    salvou = cliente.post(endereco, data=dados)
+    assert salvou.headers["location"] == "/produtos?ver=catalogo&salvos=1"
+    pagina = texto(cliente.get("/produtos?ver=catalogo"))
     assert "Patinho Carnes · por kg CARNE Fictex · 1 KG = 1 kg" in pagina
     assert cliente.get("/produtos/9999").status_code == 404
+
+
+def test_abre_no_catalogo_quando_nada_falta(cliente, sessao):
+    popular(sessao)
+    cliente.post("/produtos", data=linha())
+    pagina = cliente.get("/produtos")
+    assert "sem padronizar" not in texto(pagina)
+    assert 'class="catalogo"' in pagina.text
+
+
+def test_toda_categoria_tem_ilustracao():
+    desenhos = {escolher_desenho(categoria) for categoria in CATEGORIAS}
+    assert len(desenhos) == len(CATEGORIAS)
+    assert "sem-categoria" not in desenhos
+    assert escolher_desenho("Descontos e acréscimos") == "sem-categoria"
 
 
 # Meses

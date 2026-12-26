@@ -104,6 +104,7 @@ def test_lista_os_precos(engine, cliente):
     assert arroz.pop("id").isdecimal()
     assert arroz == {
         "nome": "Arroz",
+        "categoria": "Mercearia",
         "descricoes": ["ARROZ 5KG", "ARROZ 1KG"],
         "unidade": "kg",
         "padronizado": True,
@@ -185,7 +186,7 @@ def test_aparelho_guarda_o_que_a_busca_precisa(cliente):
         assert f'"{endereco}"' in sw.text
         assert cliente.get(endereco).status_code == 200
     # Tudo o que a página inicial carrega precisa estar guardado.
-    usados = re.findall(r'(?:href|src)="(/static/[^"]+)"', cliente.get("/").text)
+    usados = re.findall(r'(?:href|src)="(/static/[^"#]+)', cliente.get("/").text)
     assert {u for u in usados if not u.endswith(".png")} <= set(ARQUIVOS_DO_APARELHO)
 
 

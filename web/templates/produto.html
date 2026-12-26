@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% import "desenhos.html" as desenhos %}
 {% import "campos_do_produto.html" as campos %}
 {% block titulo %}Editar {{ apelido.descricao_original }}{% endblock %}
-{% block cabeca %}<script type="module" src="/static/produtos.js"></script>{% endblock %}
+{% block cabeca %}<link rel="modulepreload" href="/static/desenhos.js"><script type="module" src="/static/produtos.js"></script>{% endblock %}
 {% block conteudo %}
-<a class="voltar" href="/produtos">‹ Produtos</a>
+<a class="voltar" href="/produtos?ver=catalogo">{{ desenhos.icone("voltar") }}Produtos</a>
 <h1>Editar produto</h1>
 {% if erro %}<p class="cartao erro" role="alert">{{ erro }} Nada foi salvo.</p>{% endif %}
 <form method="post" action="/produtos/{{ apelido.id }}" class="revisao">
   <fieldset class="cartao linha-produto">
-    <legend>{{ apelido.descricao_original }}</legend>
+    <legend>{{ desenhos.ilustra(digitado.categoria) }}{{ apelido.descricao_original }}</legend>
     {{ campos.do_produto(digitado, categorias, medidas) }}
   </fieldset>
   <button type="submit">Salvar alterações</button>

@@ -1,11 +1,15 @@
 {% extends "base.html" %}
+{% import "desenhos.html" as desenhos %}
 {% set menu = false %}
 {% block titulo %}Entrar · Comparador de compras{% endblock %}
 {% block cabeca %}
 <script type="module" src="/static/tela-entrar.js"></script>
 {% endblock %}
 {% block conteudo %}
-<h1>Comparador de compras</h1>
+<header class="abertura">
+  <h1>Comparador de compras</h1>
+  {{ desenhos.ilustra("cesta") }}
+</header>
 {% if configurada %}
 <form method="post" action="/entrar" class="cartao">
   <label for="chave">Chave de acesso</label>

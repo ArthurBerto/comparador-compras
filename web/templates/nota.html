@@ -1,15 +1,14 @@
 {% extends "base.html" %}
+{% import "desenhos.html" as desenhos %}
 {% block titulo %}Nota de {{ nota.loja.nome }}{% endblock %}
 {% macro campo(nome, rotulo, valor, numerico=false) %}
 <label>{{ rotulo }}
-  <input name="{{ nome }}" value="{{ valor }}" required autocomplete="off"
+  <input name="{{ nome }}" value="{{ valor }}" autocomplete="off"
          {% if numerico %}inputmode="decimal"{% endif %}>
 </label>
 {% endmacro %}
 {% block conteudo %}
-<a class="voltar" href="/notas">‹ Notas</a>
-<h1>{{ nota.loja.nome }}</h1>
-<p>{{ nota.data_emissao.strftime("%d/%m/%Y") }} · Total: <strong>{{ nota.valor_total | dinheiro }}</strong></p>
+<a class="voltar" href="/notas">{{ desenhos.icone("voltar") }}Notas</a>
 
 {% if salva %}<p class="cartao sucesso" role="status">Alterações salvas.</p>{% endif %}
 {% if erro %}<p class="cartao erro" role="alert">{{ erro }}</p>{% endif %}
@@ -19,31 +18,67 @@
 </ul>
 {% endif %}
 
-<form method="post" action="/notas/{{ nota.id }}" class="revisao">
-  <fieldset class="cartao linha-loja">
-    <legend>Loja e desconto</legend>
-    {{ campo("loja_nome", "Loja (vale para todas as notas dela)", digitado.loja_nome) }}
-    <label>Tipo
-      <select name="loja_tipo">
-        {% for tipo, nome in tipos.items() %}
-        <option value="{{ tipo }}" {% if tipo == digitado.loja_tipo %}selected{% endif %}>{{ nome }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    {{ campo("desconto", "Desconto (R$)", digitado.desconto, true) }}
-  </fieldset>
+<div class="recibo-e-itens">
+<div class="recibo">
+  <div class="papel">
+    {{ desenhos.bola("loja", cores[nota.loja.tipo]) }}
+    <h1>{{ nota.loja.nome }}</h1>
+    <p class="suave">{{ tipos[nota.loja.tipo] }} · {{ nota.data_emissao.strftime("%d/%m/%Y") }}</p>
+    <strong class="total">{{ nota.valor_total | dinheiro }}</strong>
+    <dl>
+      <dt>Itens</dt><dd>{{ nota.itens | length }}</dd>
+      <dt>Desconto</dt><dd>{{ nota.desconto | dinheiro }}</dd>
+      <dt>Sem padronizar</dt><dd>{% if pendentes %}<a href="/produtos?ver=pendentes">{{ pendentes }}</a>{% else %}nenhum{% endif %}</dd>
+    </dl>
+  </div>
+</div>
+
+{# novalidate: o navegador não consegue apontar um campo dentro de um item fechado.
+   Quem confere os valores é o servidor. #}
+<form method="post" action="/notas/{{ nota.id }}" class="revisao" novalidate>
+  <div class="titulo-do-mes">
+    <h2>Itens</h2>
+    <span class="suave">Toque em um para corrigir</span>
+  </div>
+  <div class="cartao itens-da-nota">
   {% for item in digitado["itens"] %}
-  <fieldset class="cartao linha-item">
-    <legend>Item {{ loop.index }}</legend>
-    {{ campo("descricao", "Descrição", item.descricao) }}
-    {{ campo("quantidade", "Quantidade", item.quantidade, true) }}
-    {{ campo("unidade", "Unidade", item.unidade) }}
-    {{ campo("preco_unitario", "Preço (R$)", item.preco_unitario, true) }}
-    {{ campo("valor_total", "Total (R$)", item.valor_total, true) }}
-  </fieldset>
+  {% set apelido = apelidos.get(nota.itens[loop.index0].apelido_id) %}
+  <details {% if erro %}open{% endif %}>
+    <summary>
+      {{ desenhos.ilustra(apelido.produto.categoria.nome if apelido else "") }}
+      <span class="descricao">{{ item.descricao }}
+        <span class="suave">{{ (apelido.produto.nome_padrao ~ (" · " ~ apelido.marca if apelido.marca else "")) if apelido else "Sem padronizar" }}</span></span>
+      <span class="conta-do-item"><strong>R$ {{ item.valor_total }}</strong>
+        <span class="suave">{{ item.quantidade }} {{ item.unidade }} × {{ item.preco_unitario }}</span></span>
+    </summary>
+    <fieldset class="linha-item" aria-label="Item {{ loop.index }}">
+      {{ campo("descricao", "Descrição do item " ~ loop.index, item.descricao) }}
+      {{ campo("quantidade", "Quantidade", item.quantidade, true) }}
+      {{ campo("unidade", "Unidade", item.unidade) }}
+      {{ campo("preco_unitario", "Preço (R$)", item.preco_unitario, true) }}
+      {{ campo("valor_total", "Total (R$)", item.valor_total, true) }}
+    </fieldset>
+  </details>
   {% endfor %}
-  <button type="submit">Salvar alterações</button>
+  </div>
+
+  <details class="cartao" {% if erro %}open{% endif %}>
+    <summary>Corrigir loja ou desconto</summary>
+    <fieldset class="linha-loja" aria-label="Loja e desconto">
+      {{ campo("loja_nome", "Loja (vale para todas as notas dela)", digitado.loja_nome) }}
+      <label>Tipo
+        <select name="loja_tipo">
+          {% for tipo, nome in tipos.items() %}
+          <option value="{{ tipo }}" {% if tipo == digitado.loja_tipo %}selected{% endif %}>{{ nome }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {{ campo("desconto", "Desconto (R$)", digitado.desconto, true) }}
+    </fieldset>
+  </details>
+  <button type="submit" class="fixo">Salvar alterações</button>
 </form>
+</div>
 
 <details class="cartao">
   <summary>Excluir esta nota</summary>
