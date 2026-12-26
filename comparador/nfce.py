@@ -104,9 +104,15 @@ def ler_html(conteudo: bytes | str) -> NotaLida:
     texto = pagina.get_text("\n")
     completa = any(tabela[0] == COLUNAS_ITENS for tabela in tabelas)
     itens = [] if completa else _ler_itens_do_resumo(texto, tabelas)
-    return (
-        _montar_resumo(texto, tabelas, itens) if itens else _montar_nota(texto, tabelas)
+    if not itens:
+        return _montar_nota(texto, tabelas)
+    # A chave pode estar só em um campo ou link, e não no texto visível.
+    atributos = " | ".join(
+        str(tag[nome])
+        for nome in ("value", "href")
+        for tag in pagina.find_all(attrs={nome: True})
     )
+    return _montar_resumo(texto, tabelas, itens, atributos)
 
 
 def _ler_itens_do_resumo(texto: str, tabelas: list) -> list[ItemLido]:
@@ -134,7 +140,9 @@ def _ler_itens_do_resumo(texto: str, tabelas: list) -> list[ItemLido]:
     return itens
 
 
-def _montar_resumo(texto: str, tabelas: list, itens: list[ItemLido]) -> NotaLida:
+def _montar_resumo(
+    texto: str, tabelas: list, itens: list[ItemLido], atributos: str
+) -> NotaLida:
     linhas, texto = texto, _limpar(texto)
     if re.search(r"\bCANCELADA\b", texto, re.IGNORECASE):
         raise NotaInvalida("A nota está cancelada.")
@@ -148,7 +156,7 @@ def _montar_resumo(texto: str, tabelas: list, itens: list[ItemLido]) -> NotaLida
     if desconto and total == sum(item.valor_total for item in itens):
         total -= _ler_total(desconto[1])
 
-    chave = _achar_chave(texto)
+    chave = _achar_chave(texto, atributos)
     return NotaLida(
         chave_acesso=chave,
         cnpj=chave[6:20],
@@ -166,17 +174,25 @@ def _ler_total(texto: str) -> Decimal:
     return _ler_reais(f"R$ {texto}")
 
 
-def _achar_chave(texto: str) -> str:
-    """A chave tem dígito verificador, então dá para achá-la em qualquer lugar."""
-    # O portal separa a chave com espaços ou com pontos, barras e hifens. O "(?=" testa
-    # cada posição do texto, mesmo que um número qualquer venha logo antes da chave.
-    separador = r"[ ./-]?"
-    formato = rf"(?<!\d)(?=(\d(?:{separador}[0-9A-Z]){{43}})(?![0-9A-Z]))"
-    for candidata in re.findall(formato, texto):
-        chave = re.sub(r"[ ./-]", "", candidata)
-        if chave_valida(chave):
+def _achar_chave(texto: str, atributos: str = "") -> str:
+    """Acha a chave em qualquer lugar da página, conferindo o dígito verificador."""
+    # O Safari transforma números em links de telefone e parte a chave em pedaços, então
+    # aceita vários separadores seguidos. O "(?=" testa cada posição do texto, mesmo que
+    # um número qualquer venha logo antes da chave.
+    formato = r"(?<!\d)(?=(\d(?:[\W_]{0,6}[0-9A-Z]){43})(?![0-9A-Z]))"
+    for candidata in re.findall(formato, texto) + re.findall(formato, atributos):
+        chave = re.sub(r"[\W_]", "", candidata)
+        # 31 é Minas Gerais e 65 é NFC-e: evita juntar números que não são a chave.
+        if chave[:2] == "31" and chave[20:22] == "65" and chave_valida(chave):
             return chave
-    raise NotaInvalida("Não encontrei a chave de acesso nesta página.")
+
+    # Mostra só o formato, sem revelar letras nem números da nota.
+    trecho = texto.partition("Chave de acesso")[2][:70]
+    trecho = re.sub(r"[^\W\d_]", "a", re.sub(r"\d", "0", trecho))
+    raise NotaInvalida(
+        "Não encontrei a chave de acesso. Na página da nota, toque em Chave de acesso "
+        f"para abrir e envie de novo. Formato encontrado: {trecho.strip() or 'nenhum'}"
+    )
 
 
 def _achar_data(texto: str, chave: str) -> date:
@@ -184,9 +200,8 @@ def _achar_data(texto: str, chave: str) -> date:
 
     Pode haver mais de uma, como emissão e autorização: a emissão é a primeira.
     """
-    datas = {
-        _ler_data(achada) for achada in re.findall(r"\b\d{2}/\d{2}/\d{4}\b", texto)
-    }
+    achadas = re.findall(r"\b\d{2} ?/ ?\d{2} ?/ ?\d{4}\b", texto)
+    datas = {_ler_data(achada.replace(" ", "")) for achada in achadas}
     do_mes = [data for data in datas if f"{data:%y%m}" == chave[2:6]]
     if not do_mes:
         raise NotaInvalida("Não encontrei a data de emissão nesta página.")

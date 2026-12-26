@@ -188,6 +188,42 @@ def test_resumo_acha_a_chave_no_link_do_qr_code():
     assert nota.chave_acesso == chave
 
 
+PONTUADA = (
+    "31-26/01-",
+    "00.000.000/0000-00",
+    "-65-001-",
+    "000.000.001",
+    "-100.000.000-4",
+)
+
+
+@pytest.mark.parametrize(
+    "na_pagina",
+    [
+        "".join(PONTUADA),
+        # O Safari transforma os trechos com cara de telefone em links.
+        "{}<a href='tel:0'>{}</a>{}<a href='tel:0'>{}</a>{}".format(*PONTUADA),
+        "<a href='tel:0'>31-26/01-</a> - <b>{}</b>{}{}{}".format(*PONTUADA[1:]),
+        "<input value='{}'>".format("".join(PONTUADA)),
+    ],
+)
+def test_resumo_acha_a_chave_partida_pelo_safari(na_pagina):
+    chave = ler_resumo().chave_acesso
+    separada = " ".join(re.findall("....", chave))
+    assert ler_resumo((separada, na_pagina)).chave_acesso == chave
+
+
+def test_resumo_aceita_data_partida():
+    assert ler_resumo(("15/01/2026", "<a>15/01</a>/2026")) == ler_resumo()
+
+
+def test_erro_da_chave_mostra_so_o_formato():
+    separada = " ".join(re.findall("....", ler_resumo().chave_acesso))
+    with pytest.raises(NotaInvalida) as erro:
+        ler_resumo((separada, "1234-56 FULANO"))
+    assert "Formato encontrado: 0000-00 aaaaaa" in str(erro.value)
+
+
 def test_resumo_sem_nome_da_loja_usa_o_cnpj():
     nota = ler_resumo(("00000000000000</a>", "11111111111111</a>"))
     assert nota.loja_nome == "CNPJ 00000000000000"

@@ -37,6 +37,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Corrigido
 
+- A chave da nota é encontrada mesmo quando o Safari transforma partes dela em links.
 - O atalho do iPhone funciona mesmo que o corretor troque "pagina" por "Página", e as
   mensagens de erro dizem o que ajustar nele.
 
