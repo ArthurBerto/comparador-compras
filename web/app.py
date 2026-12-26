@@ -169,6 +169,7 @@ def resumir_item(item: ItemPago) -> dict:
                 "preco": round(float(compra.preco), 4),
                 "pago": float(compra.pago),
                 "embalagem": float(compra.embalagem),
+                "marca": compra.marca,
             }
             for compra in item.compras
         ],

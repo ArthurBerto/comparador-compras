@@ -249,3 +249,11 @@ mudança e deixaria a senha do banco guardada em mais um serviço. O `pyproject.
 a ser a única lista de dependências do app.
 **Custo:** não há mais uma tela reserva se o site falhar. O código antigo continua no
 histórico do Git.
+
+## 41. Marca ligada à descrição da nota
+
+O mesmo produto junta várias marcas, então o histórico e a comparação mensal continuam
+somando todas. Se a marca ficasse no produto, "Leite Itambé" e "Leite Porto Alegre" seriam
+dois produtos sem comparação entre si.
+**Custo:** se a nota não traz a marca na descrição, marcas diferentes com o mesmo texto não
+podem ser separadas.

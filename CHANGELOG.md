@@ -6,6 +6,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Marca separada do produto, opcional, com o último preço de cada marca na tela do item.
+  **Exige rodar o workflow Migrar banco.**
+- Edição de itens já padronizados.
 - Tela **Produtos** no site, com link direto a partir de um item sem padronizar.
 - Tela **Meses** no site: gasto por mês, causas da mudança, categorias e itens.
 - Busca e preço de hoje funcionam sem internet, com os últimos preços guardados no

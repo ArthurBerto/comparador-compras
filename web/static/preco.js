@@ -30,6 +30,18 @@ export function comparar(precoHoje, tamanho, ultimo, menor) {
 export const menorCompra = (compras) =>
   compras.reduce((menor, compra) => (compra.preco < menor.preco ? compra : menor));
 
+// Última compra de cada marca, da mais barata à mais cara por kg, L ou un.
+export function porMarca(compras) {
+  const ultimas = new Map();
+  for (const compra of compras) {
+    const marca = compra.marca ?? "";
+    if (!ultimas.has(marca)) ultimas.set(marca, compra);
+  }
+  return [...ultimas]
+    .map(([marca, ultima]) => ({ marca, ultima }))
+    .sort((a, b) => a.ultima.preco - b.ultima.preco);
+}
+
 // Posições no gráfico, da compra mais antiga à mais recente. A distância horizontal
 // acompanha o tempo entre as compras.
 export function pontos(compras, largura, altura, margem) {

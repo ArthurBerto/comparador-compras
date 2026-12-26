@@ -115,6 +115,7 @@ def test_lista_os_precos(engine, cliente):
                 "preco": 5.0,
                 "pago": 25.0,
                 "embalagem": 5.0,
+                "marca": None,
             },
             {
                 "data": "2025-12-31",
@@ -122,6 +123,7 @@ def test_lista_os_precos(engine, cliente):
                 "preco": 6.0,
                 "pago": 6.0,
                 "embalagem": 1.0,
+                "marca": None,
             },
         ],
     }

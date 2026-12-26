@@ -1,0 +1,38 @@
+{# Usados ao padronizar e ao editar. #}
+{% macro do_produto(p, categorias, medidas) %}
+    <label>Produto
+      <input name="produto" value="{{ p.produto }}" list="nomes" required autocomplete="off">
+    </label>
+    <label>Marca
+      <input name="marca" value="{{ p.marca }}" list="marcas" autocomplete="off" placeholder="Opcional">
+    </label>
+    <label>Categoria
+      <select name="categoria">
+        <option value="">Escolha</option>
+        {% for categoria in categorias %}
+        <option {% if categoria == p.categoria %}selected{% endif %}>{{ categoria }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>1 {{ p.unidade }} contém
+      <input name="fator" value="{{ p.fator }}" inputmode="decimal" required autocomplete="off">
+    </label>
+    <label>Medida
+      <select name="unidade_base">
+        {% for medida in medidas %}
+        <option {% if medida == p.unidade_base %}selected{% endif %}>{{ medida }}</option>
+        {% endfor %}
+      </select>
+    </label>
+{% endmacro %}
+
+{% macro listas(produtos, marcas) %}
+<datalist id="nomes">
+  {% for produto in produtos %}
+  <option value="{{ produto.nome_padrao }}" data-categoria="{{ produto.categoria.nome }}"></option>
+  {% endfor %}
+</datalist>
+<datalist id="marcas">
+  {% for marca in marcas %}<option value="{{ marca }}"></option>{% endfor %}
+</datalist>
+{% endmacro %}

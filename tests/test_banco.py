@@ -171,7 +171,26 @@ def test_migracao_0002_preserva_notas_salvas(engine, alembic_config):
         assert (item.descricao_original, item.valor_total) == ("PAO FICTICIO", 10)
 
 
-@pytest.mark.parametrize("versao", ["base", "0001"])
+def test_migracao_0003_preserva_as_padronizacoes(engine, alembic_config):
+    command.downgrade(alembic_config, "0002")
+    with engine.begin() as conexao:
+        conexao.execute(
+            text(
+                "INSERT INTO categorias (nome) VALUES ('Mercearia');"
+                "INSERT INTO produtos (nome_padrao, categoria_id, unidade_base)"
+                " SELECT 'Arroz', id, 'kg' FROM categorias;"
+                "INSERT INTO apelidos (descricao_original, unidade, produto_id,"
+                " fator_conversao) SELECT 'ARROZ 5KG', 'UN', id, 5 FROM produtos;"
+            )
+        )
+    command.upgrade(alembic_config, "head")
+
+    with Session(engine) as sessao:
+        apelido = sessao.scalars(select(Apelido)).one()
+        assert (apelido.produto.nome_padrao, apelido.marca) == ("Arroz", None)
+
+
+@pytest.mark.parametrize("versao", ["base", "0001", "0002"])
 def test_avisa_quando_falta_migracao(engine, alembic_config, versao):
     assert conferir_banco(engine) == 0
     command.downgrade(alembic_config, versao)

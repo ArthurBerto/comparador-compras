@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from comparador.busca import normalizar
+from comparador.formato import normalizar
 from comparador.modelos import Apelido, Item, Loja, Nota
 from comparador.nfce import ItemLido, NotaLida
 

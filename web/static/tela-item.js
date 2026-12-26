@@ -1,28 +1,24 @@
 import { MENORES, dataCurta, medida, reais, separarMedida } from "./busca.js";
-import { comparar, lerNumero, menorCompra, pontos } from "./preco.js";
+import { comparar, lerNumero, menorCompra, pontos, porMarca } from "./preco.js";
 
 const $ = (id) => document.getElementById(id);
-let item = null;
+let item = null; // com as compras da marca escolhida
+let completo = null; // com as compras de todas as marcas
 
 const porUnidade = (preco) => `${reais(preco)}/${item.unidade}`;
 const onde = (compra) => `${dataCurta(compra.data)} · ${compra.loja}`;
 
 export function mostrarItem(novo) {
+  completo = novo;
   item = novo;
-  const [ultima] = item.compras;
-  const menor = menorCompra(item.compras);
-
   $("item-nome").textContent = item.nome;
   $("item-descricoes").textContent = item.padronizado
     ? item.descricoes.join(", ")
     : "Ainda não padronizado: confira o tamanho, estimado pela descrição.";
   $("padronizar").hidden = item.padronizado;
   $("padronizar").href = `/produtos?busca=${encodeURIComponent(item.descricoes[0])}`;
-  $("ultimo-preco").textContent = porUnidade(ultima.preco);
-  $("ultimo-onde").textContent = onde(ultima);
-  $("menor-preco").textContent = porUnidade(menor.preco);
-  $("menor-onde").textContent = onde(menor);
 
+  const [ultima] = item.compras;
   const [numero, unidade] = separarMedida(ultima.embalagem, item.unidade);
   $("preco-hoje").value = "";
   $("tamanho").value = numero;
@@ -31,8 +27,51 @@ export function mostrarItem(novo) {
       .filter(Boolean)
       .map((opcao) => new Option(opcao, opcao, false, opcao === unidade)),
   );
+  mostrarMarcas();
+  mostrarCompras();
+}
+
+function mostrarCompras() {
+  const [ultima] = item.compras;
+  const menor = menorCompra(item.compras);
+  $("ultimo-preco").textContent = porUnidade(ultima.preco);
+  $("ultimo-onde").textContent = onde(ultima);
+  $("menor-preco").textContent = porUnidade(menor.preco);
+  $("menor-onde").textContent = onde(menor);
   mostrarVeredito();
   mostrarHistorico(menor);
+}
+
+// Cada marca mostra o último preço dela; tocar em uma filtra o resto da tela.
+function mostrarMarcas() {
+  const marcas = porMarca(completo.compras);
+  $("por-marca").hidden = marcas.length < 2;
+  const criar = (nome, detalhe, compras) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.setAttribute("aria-pressed", String(compras === completo.compras));
+    const preco = document.createElement("strong");
+    preco.textContent = detalhe;
+    botao.append(nome, preco);
+    botao.addEventListener("click", () => {
+      item = { ...completo, compras };
+      for (const outro of $("marcas").children) {
+        outro.setAttribute("aria-pressed", String(outro === botao));
+      }
+      mostrarCompras();
+    });
+    return botao;
+  };
+  $("marcas").replaceChildren(
+    criar("Todas as marcas", "", completo.compras),
+    ...marcas.map(({ marca, ultima }) =>
+      criar(
+        marca || "Sem marca",
+        porUnidade(ultima.preco),
+        completo.compras.filter((compra) => (compra.marca ?? "") === marca),
+      ),
+    ),
+  );
 }
 
 function mostrarVeredito() {
@@ -79,7 +118,9 @@ function mostrarHistorico(menor) {
       const celulas = {
         data: dataCurta(compra.data),
         loja: compra.loja,
-        embalagem: medida(compra.embalagem, item.unidade),
+        embalagem: [compra.marca, medida(compra.embalagem, item.unidade)]
+          .filter(Boolean)
+          .join(" · "),
         pago: reais(compra.pago),
         "por-unidade": `${marca}${reais(compra.preco)}`,
       };

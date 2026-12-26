@@ -100,3 +100,14 @@ def test_ordena_pela_compra_mais_recente(sessao):
     comprar(sessao, "ANTIGO", "1", data=date(2026, 1, 1))
     comprar(sessao, "NOVO", "1", data=date(2026, 2, 1))
     assert [item.nome for item in listar_precos(sessao)] == ["NOVO", "ANTIGO"]
+
+
+def test_marcas_ficam_no_mesmo_produto_e_entram_na_busca(sessao):
+    comprar(sessao, "LTE ITAF", "5")
+    comprar(sessao, "LTE OUTRA", "6", data=date(2026, 3, 1))
+    leite = Escolha("LTE ITAF", "UN", "Leite", "Bebidas", "L", Decimal(1), "Itafict")
+    outro = Escolha("LTE OUTRA", "UN", "Leite", "Bebidas", "L", Decimal(1))
+    padronizar(sessao, [leite, outro])
+    (item,) = listar_precos(sessao)
+    assert [compra.marca for compra in item.compras] == [None, "Itafict"]
+    assert "itafict" in item.texto_de_busca.split()

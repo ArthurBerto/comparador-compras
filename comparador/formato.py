@@ -1,6 +1,7 @@
 """Conversões entre os valores do banco e a tela."""
 
 import re
+import unicodedata
 from decimal import Decimal
 
 
@@ -28,3 +29,10 @@ def ler_numero(texto: str) -> Decimal:
     if not re.fullmatch(r"[0-9]{1,8}(\.[0-9]{1,6})?", limpo):
         raise ValueError(f"Número inválido: {texto}")
     return Decimal(limpo)
+
+
+def normalizar(texto: str) -> str:
+    """Sem acentos, maiúsculas ou pontuação. A busca na tela faz o mesmo."""
+    decomposto = unicodedata.normalize("NFD", texto.lower())
+    sem_acentos = "".join(c for c in decomposto if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", sem_acentos).split())

@@ -14,7 +14,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Versão da última migração. O app a compara com a do banco para avisar quando
 # falta rodar o workflow Migrar banco.
-VERSAO_DO_BANCO = "0002"
+VERSAO_DO_BANCO = "0003"
 
 
 class Base(DeclarativeBase):
@@ -85,6 +85,8 @@ class Apelido(Base):
     descricao_original: Mapped[str]
     unidade: Mapped[str]
     produto_id: Mapped[int] = mapped_column(ForeignKey("produtos.id"))
+    # Fica aqui, e não no produto, para o mesmo produto juntar várias marcas.
+    marca: Mapped[str | None]
     # Quantas unidades-base há em cada unidade vendida: pacote de 5 kg = 5.
     fator_conversao: Mapped[Decimal] = mapped_column(Numeric(12, 6), server_default="1")
 
