@@ -27,6 +27,10 @@ Migração para o site:
 12. Produtos e comparação mensal
 13. Desligar o Streamlit
 
+Melhorias:
+
+14. Marca separada do produto
+
 ## Tecnologias
 
 Python 3.13, FastAPI (Vercel), PostgreSQL (Neon) e GitHub Actions.
@@ -98,11 +102,14 @@ Na tela **Produtos**, cada descrição nova recebe uma sugestão. Confira e esco
 categoria; na próxima nota, o item é reconhecido sozinho. Só os itens com categoria são
 salvos, então dá para fazer aos poucos.
 
-- **Produto:** use o mesmo nome para tudo que você quer comparar entre si.
+- **Produto:** use o mesmo nome para tudo que você quer comparar entre si, sem a marca.
+- **Marca:** opcional. Depois da primeira vez, o site a reconhece nas próximas descrições.
+  Com duas marcas ou mais, a tela do item mostra o último preço de cada uma.
 - **Contém** e **Medida:** quanto há em cada unidade vendida. Um pacote de 5 kg contém
   5 kg; uma garrafa de 900 ml contém 0,9 L.
 
-Errou? Abra **Já padronizados**, toque em **Desfazer** e refaça.
+Errou? Abra **Já padronizados** e toque em **Editar**. Mudar só a escrita do produto ou a
+categoria vale para todas as marcas dele. Usar o nome de outro produto junta os dois.
 
 ## Comparar meses
 
