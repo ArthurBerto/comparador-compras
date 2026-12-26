@@ -115,10 +115,27 @@ def listar_meses(sessao: Session) -> list[date]:
     return list(sessao.scalars(select(mes).distinct().order_by(mes.desc())))
 
 
+def gastar_por_mes(sessao: Session) -> list[tuple[date, Decimal]]:
+    """Total pago em cada mês, do mais antigo ao mais recente, sem pular nenhum."""
+    mes = cast(func.date_trunc("month", Nota.data_emissao), Date)
+    gastos = dict(
+        sessao.execute(select(mes, func.sum(Nota.valor_total)).group_by(mes)).all()
+    )
+    if not gastos:
+        return []
+    meses = [min(gastos)]
+    while meses[-1] < max(gastos):
+        meses.append(proximo_mes(meses[-1]))
+    return [(mes, gastos.get(mes, ZERO)) for mes in meses]
+
+
+def proximo_mes(mes: date) -> date:
+    return date(mes.year + mes.month // 12, mes.month % 12 + 1, 1)
+
+
 def resumir(sessao: Session, mes: date) -> ResumoMes:
     """Resume as notas do mês, que é indicado pelo seu primeiro dia."""
-    proximo = date(mes.year + mes.month // 12, mes.month % 12 + 1, 1)
-    no_mes = (Nota.data_emissao >= mes, Nota.data_emissao < proximo)
+    no_mes = (Nota.data_emissao >= mes, Nota.data_emissao < proximo_mes(mes))
 
     linhas = sessao.execute(
         select(
@@ -167,3 +184,30 @@ def somar_por_categoria(comparacoes: list[Comparacao]) -> dict[str, Variacao]:
     for comparacao in comparacoes:
         somas[comparacao.consumo.categoria] += comparacao.variacao
     return dict(sorted(somas.items(), key=lambda par: -abs(par[1].total)))
+
+
+def explicar_por_categoria(antes: ResumoMes, depois: ResumoMes) -> dict[str, Variacao]:
+    """Categorias e o que não pertence a nenhuma. Juntas, somam o total pago."""
+    linhas = somar_por_categoria(comparar(antes, depois))
+    for nome, valor_antes, valor_depois in (
+        ("Sem padronizar", antes.sem_padronizar, depois.sem_padronizar),
+        ("Descontos e acréscimos", antes.ajustes, depois.ajustes),
+    ):
+        if valor_antes or valor_depois:
+            linhas[nome] = Variacao(
+                valor_antes, valor_depois, entrou_ou_saiu=valor_depois - valor_antes
+            )
+    return linhas
+
+
+def gastar_por_categoria(resumo: ResumoMes) -> dict[str, Decimal]:
+    """Gasto de um mês, da maior categoria à menor. Soma o total pago."""
+    gastos: dict[str, Decimal] = defaultdict(Decimal)
+    for consumo in resumo.consumos.values():
+        gastos[consumo.categoria] += consumo.gasto
+    linhas = dict(sorted(gastos.items(), key=lambda par: -par[1]))
+    if resumo.sem_padronizar:
+        linhas["Sem padronizar"] = resumo.sem_padronizar
+    if resumo.ajustes:
+        linhas["Descontos e acréscimos"] = resumo.ajustes
+    return linhas
