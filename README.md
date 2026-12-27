@@ -32,6 +32,7 @@ Melhorias:
 14. Marca separada do produto
 15. Novo visual, com barra lateral, ilustrações e catálogo de produtos
 16. Digitar notas que não estão no portal
+17. Preço da embalagem em destaque
 
 ## Tecnologias
 
@@ -40,7 +41,9 @@ Os motivos estão em [docs/decisoes.md](docs/decisoes.md).
 
 ## Buscar um preço
 
-A tela inicial do site mostra o último preço pago por kg, L ou un, com a data e a loja.
+A tela inicial do site mostra o último preço da prateleira, com o tamanho, a data e a loja.
+Embaixo vem o preço que serve para comparar tamanhos: por kg, L ou un ou, se o item só tem
+embalagens pequenas, por 100 g ou 100 ml.
 A lista é filtrada a cada letra e aceita parte do nome, sem acentos.
 
 - A busca olha o nome do produto, a categoria e as descrições das notas.

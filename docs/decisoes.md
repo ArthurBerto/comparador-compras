@@ -278,3 +278,14 @@ Por isso a chave e o CNPJ deixam de ser obrigatórios no banco, mas só para not
 origem "digitada". Sem a chave, duas notas da mesma loja, na mesma data e com o mesmo total
 são consideradas a mesma.
 **Custo:** duas compras realmente iguais no mesmo dia não podem ser salvas separadas.
+
+## 44. Preço da embalagem em destaque
+
+"R$ 72,05/kg" em um chocolate de R$ 2,99 assusta e não é o preço que está na prateleira. A
+busca passa a destacar o preço da embalagem, e o comparável vem embaixo. Se todas as compras
+do item têm menos de 1 kg ou 1 L, ele é por 100 g ou 100 ml.
+
+Na tela do item e em **Meses**, vale o preço da embalagem quando ela tem sempre o mesmo
+tamanho. Com tamanhos diferentes, o destaque é o comparável: sem isso, um pacote menor
+pareceria sempre o mais barato. As contas e os dados salvos não mudam.
+**Custo:** a regra existe em dois lugares, no navegador e no servidor.

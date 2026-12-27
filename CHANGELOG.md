@@ -63,6 +63,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Alterado
 
+- O preço da embalagem vem em destaque. O preço comparável de itens pequenos passa a ser por
+  100 g ou 100 ml, e não por kg ou L.
 - No site, a nota é salva ao ser enviada, e a revisão é feita depois.
 - O teste de velocidade do site passou para uma página própria.
 - Os itens passam a apontar para o apelido, e não mais para o produto. **Exige
