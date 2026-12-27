@@ -57,6 +57,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Corrigido
 
+- O site avisa que falta rodar o Migrar banco, em vez de culpar a internet.
+- Campos de data e listas com o tamanho certo no iPhone.
 - A chave da nota é encontrada mesmo quando o Safari transforma partes dela em links.
 - O atalho do iPhone funciona mesmo que o corretor troque "pagina" por "Página", e as
   mensagens de erro dizem o que ajustar nele.
