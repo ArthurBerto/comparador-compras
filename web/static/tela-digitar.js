@@ -117,8 +117,9 @@ async function enviar() {
       body: JSON.stringify({ ...nota, itens: lerLinhas().filter(preenchida) }),
     });
     if (resposta.redirected) return "Seu acesso venceu. Entre de novo: nada se perde.";
-    const resultado = await resposta.json();
-    if (!resposta.ok) return resultado.erro ?? "Não foi possível salvar.";
+    // Um erro inesperado do site não vem em JSON, e não é falta de internet.
+    const resultado = await resposta.json().catch(() => ({}));
+    if (!resposta.ok) return resultado.erro ?? "Erro no site. O que você digitou está guardado.";
     esquecer();
     location.assign(resultado.endereco);
     return "";

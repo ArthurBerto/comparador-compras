@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
+from alembic import command
 from sqlalchemy import func, select
 
 from comparador.modelos import Apelido, Item, Loja, Nota
@@ -135,3 +136,13 @@ def test_chave_de_outro_mes(cliente, sessao):
 def test_digitar_exige_acesso(visitante, sessao):
     assert digitar(visitante).headers["location"] == "/entrar"
     assert sessao.scalars(select(Nota)).all() == []
+
+
+def test_avisa_para_migrar_o_banco(cliente, sessao, engine, alembic_config):
+    """O site novo vai ao ar antes de a migração rodar."""
+    command.downgrade(alembic_config, "0003")
+    resposta = digitar(cliente)
+    assert resposta.status_code == 503
+    assert "rode o workflow Migrar banco" in resposta.json()["erro"]
+    command.upgrade(alembic_config, "head")
+    assert digitar(cliente).status_code == 200

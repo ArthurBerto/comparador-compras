@@ -10,9 +10,10 @@ async function enviar(arquivo) {
     if (resposta.status === 413) {
       return { situacao: "erro", mensagem: "Arquivo grande demais (máximo de 4 MB)." };
     }
-    const resultado = await resposta.json();
+    // Um erro inesperado do site não vem em JSON, e não é falta de internet.
+    const resultado = await resposta.json().catch(() => ({}));
     if (resposta.ok) return resultado;
-    return { situacao: "erro", mensagem: resultado.erro ?? "Não foi possível salvar." };
+    return { situacao: "erro", mensagem: resultado.erro ?? "Erro no site. Tente de novo." };
   } catch {
     return { situacao: "erro", mensagem: "Falha no envio. Confira a internet." };
   }
