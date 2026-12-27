@@ -8,6 +8,7 @@ from comparador.comparacao import (
     Consumo,
     Variacao,
     comparar,
+    escolher_medida,
     resumir,
     somar_por_categoria,
 )
@@ -84,3 +85,21 @@ def test_compara_embalagens_diferentes_por_kg(sessao):
     categorias = somar_por_categoria(comparacoes)
     assert categorias["Mercearia"] == Variacao(D(6), D(35), D(-3), D(22), D(10))
     assert categorias["Carnes"].total == D(39)
+
+
+@pytest.mark.parametrize(
+    ("unidade", "antes", "depois", "medida"),
+    [
+        ("kg", ("0.0415", "0.0415"), ("0.0415", "0.0415"), "0.0415"),
+        ("kg", ("0.2", "0.2"), ("0.4", "0.4"), "0.1"),
+        ("L", ("0.6", "0.6"), ("0.6", "2"), "1"),
+        ("un", ("12", "12"), ("30", "30"), "1"),
+        ("kg", None, ("5", "5"), "5"),
+    ],
+)
+def test_escolhe_a_quantidade_do_preco(unidade, antes, depois, medida):
+    meses = [
+        faixa and Consumo("Item", "Mercearia", unidade, D(1), D(1), *map(D, faixa))
+        for faixa in (antes, depois)
+    ]
+    assert escolher_medida(*meses) == D(medida)
