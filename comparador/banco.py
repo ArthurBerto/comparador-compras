@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from sqlalchemy import Engine, create_engine, func, select, text
-from sqlalchemy.exc import OperationalError, ProgrammingError
+from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
 
 from comparador.modelos import VERSAO_DO_BANCO, Nota
 
@@ -41,6 +41,13 @@ def traduzir_erros() -> Iterator[None]:
         raise BancoIndisponivel(
             "Tabelas ausentes ou desatualizadas: rode o workflow Migrar banco no "
             "GitHub."
+        ) from None
+    except IntegrityError:
+        # O site confere os dados antes de salvar. Uma recusa aqui costuma ser uma
+        # regra antiga do banco, que a migração pendente mudaria.
+        raise BancoIndisponivel(
+            "O banco recusou os dados, e nada foi salvo. Se o site foi atualizado há "
+            "pouco, rode o workflow Migrar banco no GitHub."
         ) from None
 
 

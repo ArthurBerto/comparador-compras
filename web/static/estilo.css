@@ -301,6 +301,29 @@ textarea {
   border-radius: 0.875rem;
 }
 
+/* O Safari do iPhone ignora a altura da lista e a largura da data no desenho dele. */
+select {
+  appearance: none;
+  padding-right: 1.5rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--texto) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--texto) 50%);
+  background-repeat: no-repeat;
+  background-position:
+    right 0.96rem center,
+    right 0.6rem center;
+  background-size: 0.36rem 0.36rem;
+}
+
+input[type="date"] {
+  appearance: none;
+  min-width: 0;
+}
+
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 textarea {
   padding: 0.75rem 0.875rem;
   resize: vertical;
@@ -898,7 +921,7 @@ footer {
 
 .medida select {
   min-height: 3.5rem;
-  padding: 0 0.25rem;
+  padding: 0 1.25rem 0 0.5rem;
 }
 
 .veredito {
@@ -1288,7 +1311,7 @@ legend {
   min-width: 0;
 }
 
-.linha-produto select {
+:is(.linha-produto, .dados-da-nota) select {
   font-size: 1rem;
 }
 
