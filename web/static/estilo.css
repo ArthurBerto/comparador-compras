@@ -690,14 +690,15 @@ progress::-moz-progress-bar {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 0.5rem 0;
+  margin: 0 -1rem; /* cobre as categorias, que vão até a borda da tela */
+  padding: 0.5rem 1rem;
   background: var(--fundo);
 }
 
 .topo .icone {
   position: absolute;
   top: calc(50% - 0.75rem);
-  left: 1.125rem;
+  left: 2.125rem;
   pointer-events: none;
 }
 

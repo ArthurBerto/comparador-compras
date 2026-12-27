@@ -1,17 +1,43 @@
 import { MENORES, dataCurta, medida, reais, separarMedida } from "./busca.js";
 import { trocarIlustracao } from "./desenhos.js";
-import { comparar, lerNumero, menorCompra, pontos, porMarca } from "./preco.js";
+import {
+  comparar,
+  escolherMedidas,
+  lerNumero,
+  menorCompra,
+  mesmoTamanho,
+  pontos,
+  porMarca,
+  precoPor,
+} from "./preco.js";
 
 const $ = (id) => document.getElementById(id);
 let item = null; // com as compras da marca escolhida
 let completo = null; // com as compras de todas as marcas
 
-const porUnidade = (preco) => `${reais(preco)}/${item.unidade}`;
+let medidas = null; // iguais para todas as marcas, para poder comparar
+
+const tamanhoUnico = () => medidas.principal !== medidas.base;
+// O preço em destaque: o da embalagem ou, se os tamanhos variam, o comparável.
+const emDestaque = (preco) =>
+  tamanhoUnico()
+    ? reais(preco * medidas.principal)
+    : precoPor(preco, medidas.base, item.unidade);
+function detalhar(compra) {
+  const tamanho = medida(compra.embalagem, item.unidade);
+  if (tamanhoUnico()) {
+    return `${tamanho} · ${precoPor(compra.preco, medidas.base, item.unidade)}`;
+  }
+  return mesmoTamanho(compra.embalagem, medidas.base)
+    ? ""
+    : `${reais(compra.pago)} por ${tamanho}`;
+}
 const onde = (compra) => `${dataCurta(compra.data)} · ${compra.loja}`;
 
 export function mostrarItem(novo) {
   completo = novo;
   item = novo;
+  medidas = escolherMedidas(novo.compras, novo.unidade);
   $("item-nome").textContent = item.nome;
   $("item-categoria").textContent = item.categoria ?? "";
   trocarIlustracao(document.querySelector(".vitrine .ilustra"), item.categoria);
@@ -37,9 +63,11 @@ export function mostrarItem(novo) {
 function mostrarCompras() {
   const [ultima] = item.compras;
   const menor = menorCompra(item.compras);
-  $("ultimo-preco").textContent = porUnidade(ultima.preco);
+  $("ultimo-preco").textContent = emDestaque(ultima.preco);
+  $("ultimo-detalhe").textContent = detalhar(ultima);
   $("ultimo-onde").textContent = onde(ultima);
-  $("menor-preco").textContent = porUnidade(menor.preco);
+  $("menor-preco").textContent = emDestaque(menor.preco);
+  $("menor-detalhe").textContent = detalhar(menor);
   $("menor-onde").textContent = onde(menor);
   mostrarVeredito();
   mostrarHistorico(menor);
@@ -70,7 +98,7 @@ function mostrarMarcas() {
     ...marcas.map(({ marca, ultima }) =>
       criar(
         marca || "Sem marca",
-        porUnidade(ultima.preco),
+        emDestaque(ultima.preco),
         completo.compras.filter((compra) => (compra.marca ?? "") === marca),
       ),
     ),
@@ -96,22 +124,30 @@ function mostrarVeredito() {
   };
   const sentido = conta.situacao === "caro" ? "a mais" : "a menos";
   const igual = conta.situacao === "igual";
+  // Embalagem igual à da última compra: basta o preço da prateleira.
+  const quantidade = mesmoTamanho(tamanho, item.compras[0].embalagem)
+    ? tamanho
+    : medidas.base;
+  const hoje = precoPor(conta.hoje, quantidade, item.unidade);
 
   $("veredito").className = `veredito ${conta.situacao}`;
   $("veredito-titulo").textContent = titulos[conta.situacao];
   $("veredito-unidade").textContent = igual
-    ? `Hoje: ${porUnidade(conta.hoje)}`
-    : `Hoje: ${porUnidade(conta.hoje)}, ${reais(conta.porUnidade)} ${sentido}`;
+    ? `Hoje: ${hoje}`
+    : `Hoje: ${hoje}, ${reais(conta.porUnidade * quantidade)} ${sentido}`;
   $("veredito-embalagem").textContent =
-    igual || tamanho === 1
+    igual || mesmoTamanho(tamanho, quantidade)
       ? ""
       : `Nesta embalagem: ${reais(conta.naEmbalagem)} ${sentido}`;
   $("veredito-menor").textContent = conta.recorde ? "É o menor preço até agora." : "";
 }
 
 function mostrarHistorico(menor) {
-  $("titulo-historico").textContent = `Histórico (R$/${item.unidade})`;
-  $("coluna-preco").textContent = `Por ${item.unidade}`;
+  const nome = (quantidade) =>
+    quantidade === 1 ? item.unidade : medida(quantidade, item.unidade);
+  $("titulo-historico").textContent = `Histórico (R$ por ${nome(medidas.principal)})`;
+  $("coluna-preco").textContent = `Por ${nome(medidas.principal)}`;
+  $("coluna-detalhe").textContent = tamanhoUnico() ? `Por ${nome(medidas.base)}` : "Pago";
   $("grafico").replaceChildren(...desenhar(menor));
   $("compras").replaceChildren(
     ...item.compras.map((compra) => {
@@ -124,8 +160,10 @@ function mostrarHistorico(menor) {
         embalagem: [compra.marca, medida(compra.embalagem, item.unidade)]
           .filter(Boolean)
           .join(" · "),
-        pago: reais(compra.pago),
-        "por-unidade": `${marca}${reais(compra.preco)}`,
+        pago: tamanhoUnico()
+          ? precoPor(compra.preco, medidas.base, item.unidade)
+          : reais(compra.pago),
+        "por-unidade": `${marca}${reais(compra.preco * medidas.principal)}`,
       };
       for (const [classe, texto] of Object.entries(celulas)) {
         const celula = linha.insertCell();
@@ -156,7 +194,7 @@ function desenhar(menor) {
   const svg = criarSvg("svg", {
     viewBox: `0 0 ${largura} ${altura}`,
     role: "img",
-    "aria-label": `Preço por ${item.unidade} em cada compra; valores na tabela`,
+    "aria-label": `Preço por ${medida(medidas.principal, item.unidade)} em cada compra; valores na tabela`,
   });
   svg.append(
     criarSvg("polyline", { points: lugares.map(({ x, y }) => `${x},${y}`).join(" ") }),
@@ -165,7 +203,7 @@ function desenhar(menor) {
   for (const { x, y, compra } of lugares) {
     const grupo = criarSvg("g", {});
     grupo.append(
-      criarSvg("title", {}, `${onde(compra)}: ${porUnidade(compra.preco)}`),
+      criarSvg("title", {}, `${onde(compra)}: ${emDestaque(compra.preco)}`),
       criarSvg("circle", { cx: x, cy: y, r: 14, class: "alvo" }),
       criarSvg("circle", { cx: x, cy: y, r: 4.5 }),
     );
@@ -176,7 +214,7 @@ function desenhar(menor) {
         criarSvg(
           "text",
           { x, y: abaixo ? y + 20 : y - 11, "text-anchor": "middle" },
-          compra.preco.toLocaleString("pt-BR", {
+          (compra.preco * medidas.principal).toLocaleString("pt-BR", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           }),
