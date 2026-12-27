@@ -1,6 +1,7 @@
 import { dataCurta, filtrar, medida, normalizar, reais } from "./busca.js";
 import { apagarCopia, guardarCopia, lerCopia } from "./copia.js";
 import { criarIlustracao, trocarIlustracao } from "./desenhos.js";
+import { escolherMedidas, mesmoTamanho, precoPor } from "./preco.js";
 import { mostrarItem } from "./tela-item.js";
 
 const LIMITE = 50; // cartões na tela; acima disso, é melhor digitar mais
@@ -28,9 +29,16 @@ function criarCartao(item) {
   cartao.querySelector(".nome").href = endereco(item);
   if (item.padronizado) escrever("descricao", item.descricoes[0]);
   escrever("compra", `${dataCurta(data)} · ${loja}`);
-  escrever("preco", `${reais(preco)}/${item.unidade}`);
-  if (embalagem !== 1) {
-    escrever("pago", `${reais(pago)} por ${medida(embalagem, item.unidade)}`);
+  // Em destaque, o preço da prateleira; embaixo, o que serve para comparar tamanhos.
+  if (embalagem === 1) {
+    escrever("preco", precoPor(preco, 1, item.unidade));
+  } else {
+    const { base } = escolherMedidas(item.compras, item.unidade);
+    escrever("preco", reais(pago));
+    escrever("tamanho", medida(embalagem, item.unidade));
+    if (!mesmoTamanho(embalagem, base)) {
+      escrever("comparavel", precoPor(preco, base, item.unidade));
+    }
   }
   cartao.querySelector(".aviso").hidden = item.padronizado;
   return cartao;

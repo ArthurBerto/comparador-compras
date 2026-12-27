@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from comparador.formato import dinheiro, ler_numero, numero
+from comparador.formato import dinheiro, ler_numero, numero, preco_por
 
 
 @pytest.mark.parametrize(
@@ -26,3 +26,17 @@ def test_escreve_no_formato_brasileiro():
     assert numero(Decimal("0.00")) == "0"
     assert numero(Decimal("25.5000"), 2) == "25,50"
     assert numero(Decimal("0.0333"), 2) == "0,0333"
+
+
+@pytest.mark.parametrize(
+    ("preco", "quantidade", "unidade", "texto"),
+    [
+        ("30", "1", "kg", "R$ 30,00/kg"),
+        ("59", "0.1", "kg", "R$ 5,90/100 g"),
+        ("8.8", "0.6000", "L", "R$ 5,28 por 600 ml"),
+        ("5", "5.000", "kg", "R$ 25,00 por 5 kg"),
+        ("0.9", "12", "un", "R$ 10,80 por 12 un"),
+    ],
+)
+def test_escreve_o_preco_com_a_quantidade(preco, quantidade, unidade, texto):
+    assert preco_por(Decimal(preco), Decimal(quantidade), unidade) == texto

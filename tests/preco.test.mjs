@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { comparar, lerNumero, menorCompra, pontos, porMarca } from "../web/static/preco.js";
+import {
+  comparar,
+  escolherMedidas,
+  lerNumero,
+  menorCompra,
+  pontos,
+  porMarca,
+  precoPor,
+} from "../web/static/preco.js";
 
 test("lê números como são digitados no Brasil", () => {
   assert.equal(lerNumero("5,99"), 5.99);
@@ -76,4 +84,21 @@ test("mostra a última compra de cada marca, da mais barata à mais cara", () =>
     porMarca(compras).map(({ marca, ultima }) => [marca, ultima.preco]),
     [["A", 5], ["B", 6], ["", 7]],
   );
+});
+
+test("escolhe a quantidade em que o preço faz sentido", () => {
+  const medidas = (unidade, ...tamanhos) =>
+    escolherMedidas(tamanhos.map((embalagem) => ({ embalagem })), unidade);
+  assert.deepEqual(medidas("kg", 0.0415, 0.0415), { base: 0.1, principal: 0.0415 });
+  assert.deepEqual(medidas("kg", 0.2, 0.4), { base: 0.1, principal: 0.1 });
+  assert.deepEqual(medidas("L", 0.6, 2), { base: 1, principal: 1 });
+  assert.deepEqual(medidas("kg", 5), { base: 1, principal: 5 });
+  assert.deepEqual(medidas("un", 12, 30), { base: 1, principal: 1 });
+});
+
+test("escreve o preço com a quantidade", () => {
+  const texto = (...dados) => precoPor(...dados).replace(/\s/g, " ").replace("\u200b", "");
+  assert.equal(texto(30, 1, "kg"), "R$ 30,00/kg");
+  assert.equal(texto(59, 0.1, "kg"), "R$ 5,90/100 g");
+  assert.equal(texto(8.8, 0.6, "L"), "R$ 5,28 por 600 ml");
 });

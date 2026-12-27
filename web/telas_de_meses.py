@@ -12,12 +12,13 @@ from comparador.comparacao import (
     ResumoMes,
     Variacao,
     comparar,
+    escolher_medida,
     explicar_por_categoria,
     gastar_por_categoria,
     gastar_por_mes,
     resumir,
 )
-from comparador.formato import numero
+from comparador.formato import numero, preco_por
 from web.comum import abrir_sessao, templates
 
 router = APIRouter()
@@ -40,10 +41,12 @@ def porcentagem(valor: Decimal) -> str:
 
 
 templates.env.filters |= {
+    "preco_por": preco_por,
     "mes": nome_do_mes,
     "quantidade": quantidade,
     "porcentagem": porcentagem,
 }
+templates.env.globals["escolher_medida"] = escolher_medida
 
 
 @router.get("/meses")

@@ -168,7 +168,7 @@ def resumir_item(item: ItemPago) -> dict:
             {
                 "data": compra.data.isoformat(),
                 "loja": compra.loja,
-                "preco": round(float(compra.preco), 4),
+                "preco": round(float(compra.preco), 6),
                 "pago": float(compra.pago),
                 "embalagem": float(compra.embalagem),
                 "marca": compra.marca,

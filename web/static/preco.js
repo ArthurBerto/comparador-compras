@@ -1,4 +1,27 @@
 // Contas da tela do item, sem tocar na página. Testadas em tests/preco.test.mjs.
+import { MENORES, medida, reais } from "./busca.js";
+
+export const mesmoTamanho = (a, b) => Math.abs(a - b) < 1e-9;
+
+// Em que quantidade mostrar os preços de um item. Por kg, um chocolate de 41,5 g
+// parece custar uma fortuna. A mesma regra existe em comparador/comparacao.py.
+export function escolherMedidas(compras, unidade) {
+  const tamanhos = compras.map((compra) => compra.embalagem);
+  const [menor, maior] = [Math.min(...tamanhos), Math.max(...tamanhos)];
+  // Se só há embalagens pequenas, compara por 100 g ou 100 ml.
+  const base = maior < 1 && MENORES[unidade] ? 0.1 : 1;
+  // Com um tamanho só, o preço da embalagem já é comparável entre as compras.
+  return { base, principal: mesmoTamanho(menor, maior) ? maior : base };
+}
+
+// "R$ 30,00/kg", "R$ 5,90/100 g" ou "R$ 12,98 por 220 g".
+export function precoPor(preco, quantidade, unidade) {
+  const valor = reais(preco * quantidade);
+  if (quantidade === 1) return `${valor}/${unidade}`;
+  // Em tela estreita, a linha quebra antes de "/100 g", nunca entre o número e o "g".
+  const tamanho = medida(quantidade, unidade).replace(" ", "\u00a0");
+  return `${valor}${quantidade === 0.1 ? "\u200b/" : " por "}${tamanho}`;
+}
 
 // Aceita "5,99", "5.99" e "1.234,56". Devolve null se não for um número positivo.
 export function lerNumero(texto) {

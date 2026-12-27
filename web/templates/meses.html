@@ -138,12 +138,13 @@
     <tbody role="rowgroup">
       {% for c in comparacoes %}
       {% set unidade, v, mudou = c.consumo.unidade, c.variacao, c.variacao_do_preco %}
+      {% set medida = escolher_medida(c.antes, c.depois) %}
       <tr role="row">
         <th role="rowheader" scope="row">{{ c.consumo.produto }}
           {% if not c.antes %}<span class="suave">só em {{ depois | mes }}</span>{% endif %}
           {% if not c.depois %}<span class="suave">só em {{ antes | mes }}</span>{% endif %}</th>
-        <td role="cell" data-rotulo="Preço antes">{% if c.antes %}{{ c.antes.preco | dinheiro }}/{{ unidade }}{% else %}–{% endif %}</td>
-        <td role="cell" data-rotulo="Preço depois">{% if c.depois %}{{ c.depois.preco | dinheiro }}/{{ unidade }}{% else %}–{% endif %}</td>
+        <td role="cell" data-rotulo="Preço antes">{% if c.antes %}{{ c.antes.preco | preco_por(medida, unidade) }}{% else %}–{% endif %}</td>
+        <td role="cell" data-rotulo="Preço depois">{% if c.depois %}{{ c.depois.preco | preco_por(medida, unidade) }}{% else %}–{% endif %}</td>
         <td role="cell" data-rotulo="Preço mudou">
           {%- if mudou is none %}–
           {%- elif mudou | porcentagem == "0,0%" %}= igual
@@ -178,7 +179,7 @@
         <th role="rowheader" scope="row">{{ c.produto }}</th>
         <td role="cell" data-rotulo="Categoria">{{ c.categoria }}</td>
         <td role="cell" data-rotulo="Quantidade">{{ c.quantidade | quantidade }} {{ c.unidade }}</td>
-        <td role="cell" data-rotulo="Preço médio">{{ c.preco | dinheiro }}/{{ c.unidade }}</td>
+        <td role="cell" data-rotulo="Preço médio">{{ c.preco | preco_por(escolher_medida(c), c.unidade) }}</td>
         <td role="cell" data-rotulo="Gasto"><strong>{{ c.gasto | dinheiro }}</strong></td>
       </tr>
       {% endfor %}

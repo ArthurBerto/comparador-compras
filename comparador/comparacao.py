@@ -23,11 +23,26 @@ class Consumo:
     unidade: str
     quantidade: Decimal
     gasto: Decimal
+    menor_embalagem: Decimal = Decimal(1)  # na unidade-base
+    maior_embalagem: Decimal = Decimal(1)
 
     @property
     def preco(self) -> Decimal:
         """Preço médio, ponderado pela quantidade."""
         return self.gasto / self.quantidade
+
+
+def escolher_medida(*consumos: Consumo | None) -> Decimal:
+    """Em que quantidade mostrar o preço, com a mesma regra de web/static/preco.js.
+
+    Por kg, um chocolate de 41,5 g parece custar uma fortuna. Com um tamanho só, vale
+    o preço da embalagem; com vários, todos pequenos, o de 100 g ou 100 ml.
+    """
+    comprados = [consumo for consumo in consumos if consumo]
+    maior = max(consumo.maior_embalagem for consumo in comprados)
+    if maior == min(consumo.menor_embalagem for consumo in comprados):
+        return maior
+    return Decimal("0.1") if maior < 1 and comprados[0].unidade != "un" else Decimal(1)
 
 
 @dataclass(frozen=True)
@@ -139,6 +154,8 @@ def resumir(sessao: Session, mes: date) -> ResumoMes:
             Produto.unidade_base,
             func.sum(Item.quantidade * Apelido.fator_conversao),
             func.sum(Item.valor_total),
+            func.min(Apelido.fator_conversao),
+            func.max(Apelido.fator_conversao),
         )
         .join(Nota, Nota.id == Item.nota_id)
         .join(Apelido, Apelido.id == Item.apelido_id)
