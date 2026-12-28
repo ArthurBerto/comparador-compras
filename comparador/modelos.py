@@ -14,7 +14,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Versão da última migração. O app a compara com a do banco para avisar quando
 # falta rodar o workflow Migrar banco.
-VERSAO_DO_BANCO = "0004"
+VERSAO_DO_BANCO = "0005"
 
 
 class Base(DeclarativeBase):
@@ -147,3 +147,20 @@ class Item(Base):
     unidade: Mapped[str]
     preco_unitario: Mapped[Decimal] = mapped_column(Numeric(14, 4))
     valor_total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+
+
+class CodigoDeBarras(Base):
+    """Liga o código da embalagem à descrição e à unidade impressas na nota.
+
+    Não aponta para o produto nem para o apelido: assim, padronizar, corrigir ou
+    desfazer uma padronização nunca perde o código.
+    """
+
+    __tablename__ = "codigos_de_barras"
+    __table_args__ = (
+        CheckConstraint("codigo ~ '^([0-9]{8}|[0-9]{13})$'", name="codigo_valido"),
+    )
+
+    codigo: Mapped[str] = mapped_column(primary_key=True)
+    descricao_original: Mapped[str]
+    unidade: Mapped[str]

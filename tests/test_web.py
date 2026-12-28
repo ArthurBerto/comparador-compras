@@ -96,7 +96,7 @@ def test_busca_abre_sem_depender_do_banco(cliente, monkeypatch):
 
 
 def test_lista_os_precos(engine, cliente):
-    assert cliente.get("/precos.json").json() == {"itens": []}
+    assert cliente.get("/precos.json").json() == {"itens": [], "codigos": {}}
     with Session(engine) as sessao:
         popular(sessao)
     itens = {i["nome"]: i for i in cliente.get("/precos.json").json()["itens"]}
@@ -117,6 +117,8 @@ def test_lista_os_precos(engine, cliente):
                 "pago": 25.0,
                 "embalagem": 5.0,
                 "marca": None,
+                "descricao": "ARROZ 5KG",
+                "vendido": "UN",
             },
             {
                 "data": "2025-12-31",
@@ -125,6 +127,8 @@ def test_lista_os_precos(engine, cliente):
                 "pago": 6.0,
                 "embalagem": 1.0,
                 "marca": None,
+                "descricao": "ARROZ 1KG",
+                "vendido": "UN",
             },
         ],
     }
