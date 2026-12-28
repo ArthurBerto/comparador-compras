@@ -6,6 +6,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- Consulta pelo código de barras: a câmera lê o código e o site mostra quanto você pagou da
+  última vez, mesmo sem internet. Na primeira leitura, ele sugere qual é o produto.
+  **Exige rodar o workflow Migrar banco.**
 - Tela **Digitar nota**, para cupom sem QR Code ou nota que não abre no portal.
   **Exige rodar o workflow Migrar banco.**
 - Novo visual: barra embaixo no celular e menu na lateral no computador, ilustrações por

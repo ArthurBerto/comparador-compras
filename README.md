@@ -33,6 +33,7 @@ Melhorias:
 15. Novo visual, com barra lateral, ilustrações e catálogo de produtos
 16. Digitar notas que não estão no portal
 17. Preço da embalagem em destaque
+18. Consulta pelo código de barras
 
 ## Tecnologias
 
@@ -140,6 +141,21 @@ meses ou mais, mostra o gasto por mês e por que ele mudou:
 
 Exemplo: 2 kg a R$ 30 passam a 3 kg a R$ 33. O gasto sobe R$ 39,00: R$ 7,50 pelo
 preço e R$ 31,50 pela quantidade.
+
+## Consultar pelo código de barras
+
+Na tela **Buscar**, toque no botão ao lado do campo e aponte a câmera para o código.
+
+- **Primeira vez:** o site consulta o nome no
+  [Open Food Facts](https://br.openfoodfacts.org) e sugere qual das suas compras é aquela.
+  Confirme com um toque ou escolha na lista.
+- **Próximas vezes:** o item abre direto, com o que você pagou por aquela embalagem.
+  Funciona sem internet.
+- **Ligou errado?** Toque em **Não é este produto?** e escolha outro.
+- Sem câmera, digite os números do código.
+
+Itens pesados na loja, como carnes e frutas, continuam na busca: a etiqueta muda a cada
+pesagem. O iPhone pode pedir a permissão da câmera mais de uma vez.
 
 ## Configurar o banco
 
