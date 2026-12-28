@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- **Carrinho** na tela **Buscar**: leia os códigos no mercado, confira os preços e acompanhe
+  o total antes do caixa. Aceita itens por peso e sem código, e funciona sem internet.
 - Consulta pelo código de barras: a câmera lê o código e o site mostra quanto você pagou da
   última vez, mesmo sem internet. Na primeira leitura, ele sugere qual é o produto.
   **Exige rodar o workflow Migrar banco.**

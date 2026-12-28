@@ -323,3 +323,28 @@ com outros sites. Se a consulta falhar, resta escolher na lista.
 A ligação vale na hora no aparelho e é enviada quando o site abrir com sinal. Ela só sai da fila
 depois de voltar na lista do site, então não se perde no caminho.
 **Custo:** até o envio, os outros aparelhos não conhecem o código.
+
+## 49. Carrinho só no aparelho
+
+O carrinho precisa funcionar sem sinal e não pode sumir no meio da compra. Por isso ele é
+guardado no próprio aparelho a cada mudança, sem banco e sem migração. O registro oficial da
+compra continua sendo o cupom, cadastrado depois. Ele abre na página da busca, que já funciona
+sem internet e já tem os preços e o leitor.
+**Custo:** o carrinho não aparece em outro aparelho. Se o acesso vencer, ele continua guardado,
+ao contrário dos preços, para não se perder durante a compra. O nome sugerido pelo Open Food
+Facts pode ficar nele, mas não vai para o banco.
+
+## 50. Último preço como sugestão
+
+O código de barras não traz o preço. O campo vem com o último valor pago por aquela embalagem,
+e a pessoa confere antes de adicionar. Cada item mostra se o preço mudou desde então.
+**Custo:** se a prateleira não for conferida, a soma usa um preço antigo. Descontos dados no
+caixa e o arredondamento da balança também podem causar diferença.
+
+## 51. Câmera ligada entre um produto e outro
+
+Ao pôr itens no carrinho, a câmera fica em pausa, e não desligada, enquanto o preço é
+conferido. Abrir de novo a cada produto seria lento e poderia repetir o pedido de permissão. O
+código recém-lido só é aceito de novo depois de sair da frente da câmera, para não somar o mesmo
+item sem querer.
+**Custo:** a câmera gasta um pouco mais de bateria. Ela desliga ao fechar a janela ou sair do site.

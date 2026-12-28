@@ -3,6 +3,7 @@
 const PASTA = "/static/zxing-3.1.9";
 const OPCOES = { formats: ["EAN13", "EAN8", "UPCA"], maxNumberOfSymbols: 1 };
 const INTERVALO = 100; // ms entre as leituras, para não esquentar o celular
+const SUMIU = 1_500; // ms sem ver o código para aceitá-lo de novo depois da pausa
 
 let leitor = null;
 
@@ -24,9 +25,15 @@ export function carregarLeitor() {
 }
 
 // Chama aoLer(texto) a cada código visto em duas leituras seguidas, até parar().
+// Entre um produto e outro, pausar() mantém a câmera ligada: abrir de novo demora e pode
+// fazer o iPhone pedir a permissão outra vez.
 export function ligarCamera(video, aoLer) {
   let ligada = true;
   let imagens = null;
+  let pausada = false;
+  let ultimo = null; // o último código entregue
+  let ignorado = null; // o que acabou de ser lido e ainda pode estar na frente da câmera
+  let vistoEm = 0;
   const parar = () => {
     ligada = false;
     imagens?.getTracks().forEach((trilha) => trilha.stop());
@@ -59,7 +66,7 @@ export function ligarCamera(video, aoLer) {
     let anterior = null;
     while (ligada) {
       const { videoWidth: largura, videoHeight: altura } = video;
-      if (largura) {
+      if (largura && !pausada) {
         // Lê só o que aparece na tela (4:3, no centro), e não o produto ao lado.
         tela.width = Math.round(Math.min(largura, (altura * 4) / 3));
         tela.height = Math.round((tela.width * 3) / 4);
@@ -71,11 +78,29 @@ export function ligarCamera(video, aoLer) {
         const imagem = desenho.getImageData(0, 0, tela.width, tela.height);
         const [achado] = await zxing.readBarcodes(imagem, OPCOES);
         const texto = achado?.text ?? null;
-        if (ligada && texto && texto === anterior) aoLer(texto);
+        if (texto && texto === ignorado) {
+          vistoEm = Date.now();
+        } else if (texto || Date.now() - vistoEm > SUMIU) {
+          ignorado = null;
+        }
+        if (ligada && !pausada && texto && texto === anterior && texto !== ignorado) {
+          ultimo = texto;
+          aoLer(texto);
+        }
         anterior = texto;
       }
       await new Promise((seguir) => setTimeout(seguir, INTERVALO));
     }
   };
-  return { parar, pronta: comecar() };
+  const pausar = () => (pausada = true);
+  // Devolve false se o celular desligou a câmera: é preciso ligar de novo.
+  const continuar = () => {
+    if (!imagens?.getTracks().every((trilha) => trilha.readyState === "live")) return false;
+    ignorado = ultimo;
+    vistoEm = Date.now();
+    pausada = false;
+    video.play().catch(() => {}); // o Safari para o vídeo enquanto ele está escondido
+    return true;
+  };
+  return { parar, pausar, continuar, pronta: comecar() };
 }

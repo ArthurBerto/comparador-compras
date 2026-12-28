@@ -8,11 +8,18 @@ import {
   guardarPendente,
   lerPendentes,
 } from "./codigos-pendentes.js";
+import { criarLinha } from "./carrinho.js";
 import { apagarCopia, guardarCopia, lerCopia } from "./copia.js";
 import { criarIlustracao, trocarIlustracao } from "./desenhos.js";
 import { escolherMedidas, mesmoTamanho, precoPor } from "./preco.js";
+import {
+  adicionarAoCarrinho,
+  apagarCarrinho,
+  estaNoCarrinho,
+  resumirCarrinho,
+} from "./tela-carrinho.js";
 import { escolher, prepararLeitor } from "./tela-codigo.js";
-import { mostrarItem } from "./tela-item.js";
+import { itemNaTela, mostrarItem } from "./tela-item.js";
 
 const LIMITE = 50; // cartões na tela; acima disso, é melhor digitar mais
 const $ = (id) => document.getElementById(id);
@@ -23,10 +30,12 @@ let atualizando = false;
 let atualizadoEm = 0;
 let rolagem = 0; // posição da lista, para retomá-la ao voltar
 let veioDaLista = false;
+let entrouNoCarrinho = false; // por um toque aqui, então dá para voltar
 let categoria = null; // null mostra todas
 let codigos = {}; // código de barras: [descrição, unidade] da nota
 let lido = null; // código que abriu o item na tela
 
+const CARRINHO = "#carrinho";
 const endereco = (item) => `#${encodeURIComponent(item.id)}`;
 
 // textContent, e não innerHTML: um texto da nota nunca é tratado como código.
@@ -179,11 +188,27 @@ async function carregar() {
 
 // O item aberto fica no endereço (#...), então o "voltar" do celular funciona.
 function navegar({ manterRolagem = false } = {}) {
-  if (!itens) return;
-  const item = itens.find((candidato) => endereco(candidato) === location.hash);
-  document.body.classList.toggle("com-item", Boolean(item));
+  // O carrinho abre mesmo sem a lista de preços.
+  const noCarrinho = location.hash === CARRINHO;
+  if (!itens && !noCarrinho) {
+    document.body.classList.remove("com-item");
+    $("painel-carrinho").hidden = true;
+    $("barra-carrinho").hidden = false;
+    return;
+  }
+  const item = itens?.find((candidato) => endereco(candidato) === location.hash);
+  document.body.classList.toggle("com-item", Boolean(item) || noCarrinho);
   $("painel-item").hidden = !item;
+  $("painel-carrinho").hidden = !noCarrinho;
+  $("barra-carrinho").hidden = noCarrinho;
   marcarAberto();
+  if (noCarrinho) {
+    if (manterRolagem) return;
+    scrollTo(0, 0);
+    $("carrinho-titulo").focus({ preventScroll: true });
+    return;
+  }
+  entrouNoCarrinho = false;
   if (item) {
     const linha = lido && acharLinha(itens, codigos[lido]);
     mostrarItem(item, linha?.item === item ? linha.compra : undefined);
@@ -216,7 +241,6 @@ async function ligarCodigo(codigo, { compra }) {
   const ligacao = [compra.descricao, compra.vendido];
   codigos[codigo] = ligacao;
   guardarPendente(codigo, ligacao);
-  abrirPeloCodigo(codigo);
   const erro = await enviar(codigo, ligacao);
   if (lido !== codigo) return;
   $("lida-aviso").textContent = erro
@@ -229,8 +253,36 @@ prepararLeitor({
   conhece: (codigo) => Boolean(itens && acharLinha(itens, codigos[codigo])),
   abrir: abrirPeloCodigo,
   ligar: ligarCodigo,
+  noCarrinho: (codigo) =>
+    Boolean(itens && acharLinha(itens, codigos[codigo])) || estaNoCarrinho(codigo),
+  adicionar({ codigo, linha, nome }) {
+    const achada = linha ?? (itens && acharLinha(itens, codigos[codigo]));
+    adicionarAoCarrinho({ codigo, ...(achada ? criarLinha(achada) : { nome }) });
+  },
+  resumo: resumirCarrinho,
 });
-$("lida-trocar").addEventListener("click", () => escolher(lido));
+$("lida-trocar").addEventListener("click", () => escolher(lido, { carrinho: false }));
+
+$("item-ao-carrinho").addEventListener("click", () => {
+  const { item, compra, preco, outroTamanho } = itemNaTela();
+  const nome = [item.nome, compra.marca].filter(Boolean).join(" ");
+  const linha = criarLinha({ item, compra, nome });
+  if (outroTamanho && !linha.porPeso) {
+    // Outra embalagem: o último preço não serve de sugestão.
+    const detalhe = medida(outroTamanho, item.unidade);
+    Object.assign(linha, { detalhe, ligacao: null, anterior: null, preco: null });
+  }
+  adicionarAoCarrinho({ ...linha, digitado: preco });
+});
+$("barra-carrinho").addEventListener("click", () => {
+  if (!document.body.classList.contains("com-item")) rolagem = scrollY;
+  entrouNoCarrinho = true;
+});
+$("sair-do-carrinho").addEventListener("click", (evento) => {
+  evento.preventDefault();
+  if (entrouNoCarrinho) history.back();
+  else location.hash = "";
+});
 
 $("resultados").addEventListener("click", (evento) => {
   if (!evento.target.closest("a")) return;
@@ -253,6 +305,7 @@ $("sair").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   await apagarCopia();
   apagarPendentes();
+  apagarCarrinho();
   evento.target.submit();
 });
 
@@ -263,6 +316,7 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("online", carregar);
 
+if (location.hash === CARRINHO) navegar();
 carregar();
 
 // Sem isto, só não abre offline. O update() evita que o navegador adie a versão nova.

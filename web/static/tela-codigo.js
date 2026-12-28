@@ -1,5 +1,5 @@
 // Janela do código de barras: lê pela câmera e, se o código é novo, pergunta qual é o
-// produto.
+// produto. Serve para consultar um item ou para pôr vários no carrinho, um após o outro.
 import { dataCurta, filtrar, medida, reais } from "./busca.js";
 import { ligarCamera } from "./camera.js";
 import { lerCodigo, listarLinhas, sugerir } from "./codigo.js";
@@ -9,8 +9,14 @@ const LIMITE = 30;
 const ESPERA = 8_000; // pelo nome do produto
 const $ = (id) => document.getElementById(id);
 const janela = $("leitor");
+const PARTES = ["leitura", "escolha", "adicao"];
 
-let pagina = null; // { itens(), conhece(codigo), abrir(codigo), ligar(codigo, linha) }
+// { itens(), conhece(codigo), abrir(codigo), ligar(codigo, linha) } e, para o carrinho,
+// { noCarrinho(codigo), adicionar({ codigo, linha, nome }), resumo() }
+let pagina = null;
+let paraCarrinho = false;
+let lendo = false; // a janela foi aberta pela câmera, e não por um botão do carrinho
+let nomeConsultado = "";
 let camera = null;
 let codigo = null; // o que espera uma escolha
 let sugestoes = null; // null enquanto o nome é consultado
@@ -24,22 +30,36 @@ function pararCamera() {
   camera = null;
 }
 
-function abrirJanela(parte) {
-  $("leitura").hidden = parte !== "leitura";
-  $("escolha").hidden = parte !== "escolha";
-  $("leitor-titulo").textContent =
-    parte === "leitura" ? "Ler código de barras" : "Qual é este produto?";
+export function abrirJanela(parte, titulo) {
+  for (const outra of PARTES) $(outra).hidden = outra !== parte;
+  $("leitor-titulo").textContent = titulo;
   if (!janela.open) janela.showModal();
+  janela.scrollTo(0, 0);
+}
+
+// Depois de um item, volta à câmera se ela estava em uso.
+export function seguir(aviso) {
+  if (lendo) abrirLeitor({ carrinho: true, aviso });
+  else janela.close();
 }
 
 const DICA = "Aponte para o código de barras, a um palmo de distância.";
 
-export function abrirLeitor() {
+export function abrirLeitor({ carrinho = false, aviso = "" } = {}) {
   codigo = null;
+  lendo = true;
+  paraCarrinho = carrinho;
   $("codigo-digitado").value = "";
-  $("leitura-situacao").textContent = "Abrindo a câmera…";
+  $("leitura-aviso").textContent = aviso;
+  $("leitura-total").textContent = carrinho ? pagina.resumo() : "";
+  $("sem-codigo").hidden = !carrinho;
   $("visor").hidden = false;
-  abrirJanela("leitura");
+  abrirJanela("leitura", carrinho ? "Adicionar ao carrinho" : "Ler código de barras");
+  if (camera?.continuar()) {
+    $("leitura-situacao").textContent = DICA;
+    return;
+  }
+  $("leitura-situacao").textContent = "Abrindo a câmera…";
   pararCamera();
   const atual = ligarCamera($("visor"), receber);
   camera = atual;
@@ -59,11 +79,18 @@ export function abrirLeitor() {
 function receber(texto) {
   const lido = lerCodigo(texto);
   if (lido.erro) {
-    $("leitura-situacao").textContent = lido.erro; // a câmera continua lendo
+    // A câmera continua lendo.
+    $("leitura-situacao").textContent =
+      paraCarrinho && lido.daLoja
+        ? "Esta etiqueta é da própria loja. Use Adicionar sem código."
+        : lido.erro;
     return;
   }
-  pararCamera();
-  if (pagina.conhece(lido.codigo)) {
+  if (paraCarrinho) camera?.pausar();
+  else pararCamera();
+  if (paraCarrinho && pagina.noCarrinho(lido.codigo)) {
+    pagina.adicionar({ codigo: lido.codigo });
+  } else if (!paraCarrinho && pagina.conhece(lido.codigo)) {
     janela.close();
     pagina.abrir(lido.codigo);
   } else {
@@ -71,15 +98,27 @@ function receber(texto) {
   }
 }
 
-export async function escolher(novo) {
+// Sem código, só escolhe na lista o que vai para o carrinho.
+export async function escolher(novo, { carrinho = paraCarrinho } = {}) {
   codigo = novo;
-  sugestoes = null;
+  paraCarrinho = carrinho;
+  sugestoes = novo ? null : [];
+  nomeConsultado = "";
   $("busca-da-escolha").value = "";
+  $("escolha-produto").hidden = !novo;
+  $("escolha-dica").textContent = !novo
+    ? "Procure nas suas compras ou adicione um produto novo."
+    : carrinho
+      ? "Toque no item para ligar o código a ele. Só é preciso uma vez."
+      : "Toque no item para ligar o código a ele. Só é preciso uma vez. " +
+        "Nunca comprou? Feche e use a busca.";
+  $("produto-novo").hidden = !carrinho;
   $("escolha-codigo").textContent = `Código ${novo}`;
   $("escolha-nome").textContent = "Consultando o nome do produto…";
   $("escolha-fonte").hidden = true;
   mostrarLinhas();
-  abrirJanela("escolha");
+  abrirJanela("escolha", novo ? "Qual é este produto?" : "Adicionar sem código");
+  if (!novo) return;
 
   let achadas = [];
   let nome = "Produto não encontrado no banco aberto. Escolha na lista.";
@@ -91,7 +130,9 @@ export async function escolher(novo) {
     if (resposta.redirected || !resposta.ok) throw new Error();
     const { produto } = await resposta.json();
     if (produto) {
-      nome = [produto.nome, produto.marca, produto.tamanho].filter(Boolean).join(" · ");
+      const partes = [produto.nome, produto.marca, produto.tamanho].filter(Boolean);
+      nome = partes.join(" · ");
+      if (codigo === novo) nomeConsultado = partes.join(" ");
       achadas = sugerir(listarLinhas(pagina.itens()), produto);
       fonte = true;
     }
@@ -124,8 +165,13 @@ function criarOpcao(linha) {
   botao.append(criarIlustracao(item.categoria), textos);
   botao.addEventListener("click", () => {
     const escolhido = codigo;
-    janela.close();
-    pagina.ligar(escolhido, linha);
+    if (escolhido) pagina.ligar(escolhido, linha);
+    if (paraCarrinho) {
+      pagina.adicionar({ codigo: escolhido, linha });
+    } else {
+      janela.close();
+      pagina.abrir(escolhido);
+    }
   });
   const opcao = document.createElement("li");
   opcao.append(botao);
@@ -160,15 +206,27 @@ function mostrarLinhas() {
   $("ha-mais").hidden = outras.length <= LIMITE;
 }
 
-$("abrir-leitor").addEventListener("click", abrirLeitor);
+$("abrir-leitor").addEventListener("click", () => abrirLeitor());
+$("sem-codigo").addEventListener("click", () => {
+  camera?.pausar();
+  escolher(null);
+});
+$("produto-novo").addEventListener("click", () => {
+  const nome = $("busca-da-escolha").value.trim() || nomeConsultado;
+  pagina.adicionar({ codigo, nome });
+});
 $("fechar-leitor").addEventListener("click", () => janela.close());
 // Também dispara com a tecla Esc. A luz da câmera apaga aqui.
 janela.addEventListener("close", () => {
   pararCamera();
   codigo = null;
+  lendo = false;
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && camera) janela.close();
+  if (!document.hidden || !camera) return;
+  // Quem saiu no meio de um item não perde o que digitou: só a câmera apaga.
+  if ($("leitura").hidden) pararCamera();
+  else janela.close();
 });
 $("digitar-codigo").addEventListener("submit", (evento) => {
   evento.preventDefault();
