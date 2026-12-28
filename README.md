@@ -34,6 +34,7 @@ Melhorias:
 16. Digitar notas que não estão no portal
 17. Preço da embalagem em destaque
 18. Consulta pelo código de barras
+19. Carrinho com o total durante a compra
 
 ## Tecnologias
 
@@ -156,6 +157,24 @@ Na tela **Buscar**, toque no botão ao lado do campo e aponte a câmera para o c
 
 Itens pesados na loja, como carnes e frutas, continuam na busca: a etiqueta muda a cada
 pesagem. O iPhone pode pedir a permissão da câmera mais de uma vez.
+
+## Somar o carrinho no mercado
+
+Na tela **Buscar**, toque na barra **Carrinho** e em **Ler código**. A cada produto:
+
+1. Confira o preço com o da prateleira. O campo já vem com o último que você pagou.
+2. Ajuste a quantidade e toque em **Adicionar**. A câmera volta para o próximo produto, com
+   o total do carrinho embaixo.
+
+- **Sem código, ou por peso:** toque em **Sem código** e escolha o item. Para o que é
+  vendido por kg, digite o peso, como `0,850`. Se já houver etiqueta da balança, também dá
+  para usar **Por unidade**, com o total dela.
+- **Nunca comprou?** Toque em **É novo: nunca comprei** e digite o preço.
+- **Mudar ou remover:** toque no nome do item no carrinho.
+
+O carrinho funciona sem internet e fica guardado só neste aparelho, mesmo se o site for
+fechado. Descontos dados no caixa não entram na soma. Depois da compra, cadastre o cupom em
+**Importar** e toque em **Esvaziar carrinho**. **Sair deste aparelho** também o apaga.
 
 ## Configurar o banco
 
