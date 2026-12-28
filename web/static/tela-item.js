@@ -14,6 +14,8 @@ import {
 const $ = (id) => document.getElementById(id);
 let item = null; // com as compras da marca escolhida
 let completo = null; // com as compras de todas as marcas
+let daEmbalagem = null; // a compra ligada ao código lido
+let tamanhoMudou = false; // digitado, e não o da última compra
 
 let medidas = null; // iguais para todas as marcas, para poder comparar
 
@@ -38,6 +40,8 @@ const onde = (compra) => `${dataCurta(compra.data)} · ${compra.loja}`;
 export function mostrarItem(novo, lida) {
   completo = novo;
   item = novo;
+  daEmbalagem = lida;
+  tamanhoMudou = false;
   medidas = escolherMedidas(novo.compras, novo.unidade);
   $("item-nome").textContent = item.nome;
   $("item-categoria").textContent = item.categoria ?? "";
@@ -120,13 +124,32 @@ function mostrarMarcas() {
   );
 }
 
+// Em kg, L ou un, ou null se não for um número.
+function lerEmbalagem() {
+  const numero = lerNumero($("tamanho").value);
+  return numero && $("medida").value !== item.unidade ? numero / 1000 : numero;
+}
+
+// O que vai para o carrinho: a embalagem do código lido ou a última da marca escolhida.
+export function itemNaTela() {
+  const [ultima] = item.compras;
+  const compra = item.compras.includes(daEmbalagem) ? daEmbalagem : ultima;
+  const tamanho = lerEmbalagem();
+  return {
+    item,
+    compra,
+    preco: lerNumero($("preco-hoje").value),
+    outroTamanho:
+      tamanhoMudou && tamanho && !mesmoTamanho(tamanho, compra.embalagem) ? tamanho : null,
+  };
+}
+
 function mostrarVeredito() {
   const preco = lerNumero($("preco-hoje").value);
-  const numero = lerNumero($("tamanho").value);
-  $("veredito").hidden = !preco || !numero;
-  if (!preco || !numero) return;
+  const tamanho = lerEmbalagem();
+  $("veredito").hidden = !preco || !tamanho;
+  if (!preco || !tamanho) return;
 
-  const tamanho = $("medida").value === item.unidade ? numero : numero / 1000;
   const menor = menorCompra(item.compras).preco;
   const conta = comparar(preco, tamanho, item.compras[0].preco, menor);
   const porcentagem = conta.porcentagem.toLocaleString("pt-BR", {
@@ -243,6 +266,9 @@ function desenhar(menor) {
 
 for (const id of ["preco-hoje", "tamanho", "medida"]) {
   $(id).addEventListener("input", mostrarVeredito);
+}
+for (const id of ["tamanho", "medida"]) {
+  $(id).addEventListener("input", () => (tamanhoMudou = true));
 }
 // Ao tocar, seleciona o número antigo: basta digitar o novo por cima.
 $("tamanho").addEventListener("focus", (evento) => evento.target.select());

@@ -4,11 +4,14 @@
 {% block cabeca %}
 <link rel="modulepreload" href="/static/busca.js">
 <link rel="modulepreload" href="/static/camera.js">
+<link rel="modulepreload" href="/static/carrinho.js">
 <link rel="modulepreload" href="/static/codigo.js">
 <link rel="modulepreload" href="/static/codigos-pendentes.js">
 <link rel="modulepreload" href="/static/copia.js">
 <link rel="modulepreload" href="/static/desenhos.js">
+<link rel="modulepreload" href="/static/itens-digitados.js">
 <link rel="modulepreload" href="/static/preco.js">
+<link rel="modulepreload" href="/static/tela-carrinho.js">
 <link rel="modulepreload" href="/static/tela-codigo.js">
 <link rel="modulepreload" href="/static/tela-item.js">
 <script type="module" src="/static/tela-busca.js"></script>
@@ -106,6 +109,7 @@
       <span id="veredito-embalagem"></span>
       <span id="veredito-menor"></span>
     </div>
+    <button id="item-ao-carrinho" type="button">{{ desenhos.icone("carrinho") }}Adicionar ao carrinho</button>
   </form>
 
   <section class="cartao">
@@ -125,7 +129,42 @@
     </table>
   </section>
 </section>
+
+<section id="painel-carrinho" class="painel" aria-labelledby="carrinho-titulo" hidden>
+  <a id="sair-do-carrinho" class="voltar" href="#">{{ desenhos.icone("voltar") }}Voltar</a>
+  <header>
+    <h2 id="carrinho-titulo" class="titulo" tabindex="-1">Carrinho</h2>
+    <p id="carrinho-inicio" class="suave"></p>
+  </header>
+  <p id="carrinho-aviso" class="cartao erro" role="alert" hidden>Este aparelho não deixou guardar
+    o carrinho. Ele se perde se o site for fechado.</p>
+  <div id="carrinho-vazio" class="cartao vazio">
+    {{ desenhos.ilustra("cesta") }}
+    <p>Leia o código de cada produto, confira o preço da prateleira e acompanhe o total antes de
+      chegar ao caixa. Funciona sem internet.</p>
+  </div>
+  <ul id="linhas-do-carrinho" class="resultados"></ul>
+  <div id="carrinho-fim" class="pilha">
+    <p class="suave">Descontos dados no caixa não entram na soma. Depois da compra, cadastre o cupom
+      em <a href="/importar">Importar</a> e esvazie o carrinho.</p>
+    <button id="esvaziar" type="button" class="link">Esvaziar carrinho</button>
+  </div>
+  <div class="cartao fixo soma-do-carrinho">
+    <p role="status"><span id="carrinho-itens" class="suave"></span>
+      <strong id="carrinho-total"></strong></p>
+    <div>
+      <button id="ler-para-carrinho" type="button">{{ desenhos.icone("codigo") }}Ler código</button>
+      <button id="carrinho-sem-codigo" type="button" class="secundario">Sem código</button>
+    </div>
+  </div>
+</section>
 </div>
+
+<a id="barra-carrinho" class="fixo barra-carrinho" href="#carrinho">
+  {{ desenhos.icone("carrinho") }}
+  <span id="barra-itens"></span>
+  <strong id="barra-total"></strong>
+</a>
 
 <dialog id="leitor" class="leitor" aria-labelledby="leitor-titulo">
   <header>
@@ -133,8 +172,11 @@
     <button id="fechar-leitor" type="button" class="link">Fechar</button>
   </header>
   <div id="leitura" class="pilha">
+    <p id="leitura-aviso" class="sucesso" role="status"></p>
     <video id="visor" muted playsinline aria-label="Imagem da câmera"></video>
     <p id="leitura-situacao" role="status"></p>
+    <p id="leitura-total"></p>
+    <button id="sem-codigo" type="button" class="secundario">Adicionar sem código</button>
     <form id="digitar-codigo" class="pilha">
       <label for="codigo-digitado">Ou digite os números do código</label>
       <input id="codigo-digitado" inputmode="numeric" autocomplete="off" enterkeyhint="go">
@@ -142,15 +184,15 @@
     </form>
   </div>
   <div id="escolha" class="pilha" hidden>
-    <div>
+    <div id="escolha-produto">
       <p id="escolha-nome" role="status"></p>
       <p id="escolha-codigo" class="suave"></p>
       <p id="escolha-fonte" class="suave" hidden>Nome do
         <a href="https://br.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>,
         feito por voluntários. Pode ter erros.</p>
     </div>
-    <p class="suave">Toque no item para ligar o código a ele. Só é preciso uma vez.
-      Nunca comprou? Feche e use a busca.</p>
+    <button id="produto-novo" type="button" class="secundario">É novo: nunca comprei</button>
+    <p id="escolha-dica" class="suave"></p>
     <h3 id="titulo-sugestoes">Parece ser</h3>
     <ul id="sugestoes" class="opcoes"></ul>
     <label for="busca-da-escolha" class="so-leitor">Buscar nas suas compras</label>
@@ -160,6 +202,43 @@
     <ul id="outras" class="opcoes"></ul>
     <p id="ha-mais" class="suave">Há mais itens: digite para filtrar.</p>
   </div>
+  <form id="adicao" class="pilha" novalidate hidden>
+    <div id="adicao-produto">
+      <strong id="adicao-nome"></strong>
+      <p id="adicao-detalhe" class="suave"></p>
+    </div>
+    <div id="adicao-outro-nome">
+      <label for="nome-novo">Produto</label>
+      <input id="nome-novo" autocomplete="off" enterkeyhint="done" placeholder="Opcional">
+    </div>
+    <p id="adicao-repetido" class="selo verde" role="status"></p>
+    <div class="filtros" role="group" aria-label="Como é vendido">
+      <button id="por-unidade" type="button">Por unidade</button>
+      <button id="por-peso" type="button">Por peso</button>
+    </div>
+    <div class="campos">
+      <div>
+        <label id="rotulo-preco" for="preco-do-item"></label>
+        <input id="preco-do-item" inputmode="decimal" autocomplete="off" placeholder="0,00"
+               enterkeyhint="done">
+      </div>
+      <div>
+        <label id="rotulo-quantidade" for="quantidade"></label>
+        <div class="contador">
+          <button id="menos" type="button" class="secundario" aria-label="Diminuir">−</button>
+          <input id="quantidade" autocomplete="off" enterkeyhint="done">
+          <button id="mais" type="button" class="secundario" aria-label="Aumentar">+</button>
+        </div>
+      </div>
+    </div>
+    <p id="adicao-anterior" class="suave"></p>
+    <p id="adicao-erro" class="erro" role="alert"></p>
+    <p class="total-do-item">Total <strong id="adicao-total" role="status"></strong></p>
+    <button id="confirmar" type="submit"></button>
+    <button id="cancelar" type="button" class="secundario">Não adicionar</button>
+    <button id="trocar-produto" type="button" class="link">Não é este produto?</button>
+    <button id="remover" type="button" class="perigo">Remover do carrinho</button>
+  </form>
 </dialog>
 
 <template id="modelo">
@@ -176,6 +255,20 @@
     </div>
     <span class="compra"></span>
     <span class="suave aviso" hidden>Tamanho estimado pela descrição</span>
+  </li>
+</template>
+
+<template id="modelo-da-linha">
+  <li class="cartao linha-do-carrinho">
+    {{ desenhos.ilustra("") }}
+    <button type="button" class="link nome"></button>
+    <strong class="preco"></strong>
+    <span class="suave conta-da-linha"></span>
+    <div class="contador">
+      <button type="button" class="secundario menos">−</button>
+      <span class="quantidade"></span>
+      <button type="button" class="secundario mais">+</button>
+    </div>
   </li>
 </template>
 

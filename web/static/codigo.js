@@ -14,6 +14,7 @@ export function lerCodigo(texto) {
   }
   if (codigo[0] === "2") {
     return {
+      daLoja: true,
       erro: "Esta etiqueta é da própria loja e muda a cada pesagem. Use a busca.",
     };
   }
