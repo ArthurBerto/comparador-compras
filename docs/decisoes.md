@@ -348,3 +348,11 @@ conferido. Abrir de novo a cada produto seria lento e poderia repetir o pedido d
 código recém-lido só é aceito de novo depois de sair da frente da câmera, para não somar o mesmo
 item sem querer.
 **Custo:** a câmera gasta um pouco mais de bateria. Ela desliga ao fechar a janela ou sair do site.
+
+## 52. Letras menores, com dois limites
+
+O texto comum passou de 16 para 15 px, os títulos de 28 para 22 px e os totais de 28 para
+22 px, com negrito mais leve. Desenhos e sombras diminuíram junto. Cores e organização são as
+mesmas. Dois limites não mudam: campos têm letra de 16 px ou mais, porque abaixo disso o Safari
+do iPhone aproxima a tela, e botões têm 44 px de altura ou mais, para acertar com o polegar.
+**Custo:** a informação de apoio, como data e loja, fica entre 12 e 14 px, menos legível de longe.

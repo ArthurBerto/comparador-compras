@@ -35,6 +35,7 @@ Melhorias:
 17. Preço da embalagem em destaque
 18. Consulta pelo código de barras
 19. Carrinho com o total durante a compra
+20. Visual mais discreto
 
 ## Tecnologias
 
