@@ -36,6 +36,7 @@ Melhorias:
 18. Consulta pelo código de barras
 19. Carrinho com o total durante a compra
 20. Visual mais discreto
+21. Fotos dos produtos
 
 ## Tecnologias
 
@@ -155,6 +156,16 @@ Na tela **Buscar**, toque no botão ao lado do campo e aponte a câmera para o c
   Funciona sem internet.
 - **Ligou errado?** Toque em **Não é este produto?** e escolha outro.
 - Sem câmera, digite os números do código.
+
+### Fotos dos produtos
+
+Um código ligado traz também a foto da embalagem, se ela existir no Open Food Facts. Ela
+aparece na busca, no item, na leitura do código e no carrinho. Sem foto, fica o desenho da
+categoria.
+
+As fotos novas chegam aos poucos, uma a cada 6 segundos, com o site aberto na busca. Depois
+funcionam sem internet. **Sair deste aparelho** também as apaga. São de voluntários, sob a
+licença [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.pt-br).
 
 Itens pesados na loja, como carnes e frutas, continuam na busca: a etiqueta muda a cada
 pesagem. O iPhone pode pedir a permissão da câmera mais de uma vez.

@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- **Foto dos produtos** com código de barras ligado, quando existe no Open Food Facts. Fica
+  guardada no aparelho e aparece sem internet; sem foto, continua o desenho da categoria.
 - **Carrinho** na tela **Buscar**: leia os códigos no mercado, confira os preços e acompanhe
   o total antes do caixa. Aceita itens por peso e sem código, e funciona sem internet.
 - Consulta pelo código de barras: a câmera lê o código e o site mostra quanto você pagou da
