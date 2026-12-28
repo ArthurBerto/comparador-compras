@@ -9,6 +9,7 @@
 <link rel="modulepreload" href="/static/codigos-pendentes.js">
 <link rel="modulepreload" href="/static/copia.js">
 <link rel="modulepreload" href="/static/desenhos.js">
+<link rel="modulepreload" href="/static/fotos.js">
 <link rel="modulepreload" href="/static/itens-digitados.js">
 <link rel="modulepreload" href="/static/preco.js">
 <link rel="modulepreload" href="/static/tela-carrinho.js">
@@ -50,6 +51,8 @@
       <span id="item-categoria" class="selo verde"></span>
       <h2 id="item-nome" class="titulo" tabindex="-1"></h2>
       <p id="item-descricoes" class="suave"></p>
+      <p class="suave credito-da-foto">Foto: <a target="_blank" rel="noreferrer">Open Food Facts</a>,
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.pt-br" target="_blank" rel="noreferrer">CC BY-SA 3.0</a></p>
       <a id="padronizar" class="botao" hidden>Padronizar este item</a>
     </div>
   </header>
@@ -185,11 +188,16 @@
   </div>
   <div id="escolha" class="pilha" hidden>
     <div id="escolha-produto">
-      <p id="escolha-nome" role="status"></p>
-      <p id="escolha-codigo" class="suave"></p>
-      <p id="escolha-fonte" class="suave" hidden>Nome do
-        <a href="https://br.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>,
-        feito por voluntários. Pode ter erros.</p>
+      {{ desenhos.ilustra("") }}
+      <div>
+        <p id="escolha-nome" role="status"></p>
+        <p id="escolha-codigo" class="suave"></p>
+        <p class="suave credito-da-foto">Foto: <a target="_blank" rel="noreferrer">Open Food Facts</a>,
+          <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.pt-br" target="_blank" rel="noreferrer">CC BY-SA 3.0</a></p>
+        <p id="escolha-fonte" class="suave" hidden>Nome do
+          <a href="https://br.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>,
+          feito por voluntários. Pode ter erros.</p>
+      </div>
     </div>
     <button id="produto-novo" type="button" class="secundario">É novo: nunca comprei</button>
     <p id="escolha-dica" class="suave"></p>
@@ -203,13 +211,16 @@
     <p id="ha-mais" class="suave">Há mais itens: digite para filtrar.</p>
   </div>
   <form id="adicao" class="pilha" novalidate hidden>
-    <div id="adicao-produto">
-      <strong id="adicao-nome"></strong>
-      <p id="adicao-detalhe" class="suave"></p>
-    </div>
-    <div id="adicao-outro-nome">
-      <label for="nome-novo">Produto</label>
-      <input id="nome-novo" autocomplete="off" enterkeyhint="done" placeholder="Opcional">
+    <div class="produto-da-adicao">
+      {{ desenhos.ilustra("") }}
+      <div id="adicao-produto">
+        <strong id="adicao-nome"></strong>
+        <p id="adicao-detalhe" class="suave"></p>
+      </div>
+      <div id="adicao-outro-nome">
+        <label for="nome-novo">Produto</label>
+        <input id="nome-novo" autocomplete="off" enterkeyhint="done" placeholder="Opcional">
+      </div>
     </div>
     <p id="adicao-repetido" class="selo verde" role="status"></p>
     <div class="filtros" role="group" aria-label="Como é vendido">
@@ -272,6 +283,9 @@
   </li>
 </template>
 
+<p class="suave credito-das-fotos">Fotos dos produtos:
+  <a href="https://br.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a> e colaboradores,
+  <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.pt-br" target="_blank" rel="noreferrer">CC BY-SA 3.0</a></p>
 <footer>
   <a href="/velocidade">Teste de velocidade</a>
   <form id="sair" method="post" action="/sair">

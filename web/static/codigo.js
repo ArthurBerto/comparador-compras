@@ -47,6 +47,10 @@ export function acharLinha(itens, ligacao) {
   );
 }
 
+// Os códigos ligados a [descrição, unidade]. A mesma linha da nota pode ter mais de um.
+export const codigosDaLigacao = (codigos, ligacao) =>
+  Object.keys(codigos).filter((codigo) => String(codigos[codigo]) === String(ligacao));
+
 // "1 l", "500 g" ou "12 x 350 ml" em kg ou L; null se não der para entender.
 export function lerTamanho(texto) {
   const achado = texto

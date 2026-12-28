@@ -11,6 +11,14 @@ import {
 import { criarLinha } from "./carrinho.js";
 import { apagarCopia, guardarCopia, lerCopia } from "./copia.js";
 import { criarIlustracao, trocarIlustracao } from "./desenhos.js";
+import {
+  apagarFotos,
+  baixarFoto,
+  baixarFotos,
+  codigosDaCompra,
+  mostrarFoto,
+  usarLigacoes,
+} from "./fotos.js";
 import { escolherMedidas, mesmoTamanho, precoPor } from "./preco.js";
 import {
   adicionarAoCarrinho,
@@ -47,6 +55,7 @@ function criarCartao(item) {
   const { data, loja, preco, pago, embalagem } = item.compras[0];
   escrever("nome", item.nome);
   trocarIlustracao(cartao.querySelector(".ilustra"), item.categoria);
+  mostrarFoto(cartao.querySelector(".ilustra"), codigosDaCompra(item.compras[0]));
   cartao.querySelector(".nome").href = endereco(item);
   if (item.padronizado) escrever("descricao", item.descricoes[0]);
   escrever("compra", `${dataCurta(data)} · ${loja}`);
@@ -128,6 +137,7 @@ function usar(texto) {
   const dados = JSON.parse(texto);
   itens = dados.itens;
   codigos = { ...dados.codigos, ...lerPendentes() };
+  usarLigacoes(codigos);
   recebido = texto;
   mostrarCategorias();
   mostrar();
@@ -167,6 +177,7 @@ async function carregar() {
     usar(texto);
     atualizadoEm = Date.now();
     avisar("Preços atualizados.");
+    baixarFotos();
     await guardarCopia(texto);
   } catch (erro) {
     // Sem internet, fetch lança TypeError, com uma mensagem em inglês; uma resposta
@@ -229,6 +240,7 @@ function sairDaLista() {
 
 function abrirPeloCodigo(codigo) {
   lido = codigo;
+  baixarFoto(codigo);
   $("lida-aviso").textContent = "";
   const destino = endereco(acharLinha(itens, codigos[codigo]).item);
   if (location.hash === destino) return navegar();
@@ -240,6 +252,7 @@ function abrirPeloCodigo(codigo) {
 async function ligarCodigo(codigo, { compra }) {
   const ligacao = [compra.descricao, compra.vendido];
   codigos[codigo] = ligacao;
+  mostrar(); // a foto já pode aparecer na lista
   guardarPendente(codigo, ligacao);
   const erro = await enviar(codigo, ligacao);
   if (lido !== codigo) return;
@@ -256,6 +269,7 @@ prepararLeitor({
   noCarrinho: (codigo) =>
     Boolean(itens && acharLinha(itens, codigos[codigo])) || estaNoCarrinho(codigo),
   adicionar({ codigo, linha, nome }) {
+    if (codigo) baixarFoto(codigo);
     const achada = linha ?? (itens && acharLinha(itens, codigos[codigo]));
     adicionarAoCarrinho({ codigo, ...(achada ? criarLinha(achada) : { nome }) });
   },
@@ -304,6 +318,7 @@ $("tentar").addEventListener("click", carregar);
 $("sair").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   await apagarCopia();
+  await apagarFotos();
   apagarPendentes();
   apagarCarrinho();
   evento.target.submit();

@@ -223,6 +223,22 @@ form.cartao,
   border-radius: 0.875rem;
 }
 
+/* A foto fica logo depois do desenho e toma o lugar dele. Aparece inteira, sem corte. */
+img.ilustra.foto {
+  padding: 0;
+  object-fit: contain;
+}
+
+.ilustra:has(+ .foto),
+:not(:has(> .foto)) > div > .credito-da-foto {
+  display: none;
+}
+
+.credito-da-foto,
+.credito-das-fotos {
+  font-size: 0.75rem;
+}
+
 .bola {
   flex: none;
   display: grid;
@@ -783,6 +799,24 @@ progress::-moz-progress-bar {
   object-fit: cover;
   background: #000;
   border-radius: 1.25rem;
+}
+
+#escolha-produto,
+.produto-da-adicao {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+:is(#escolha-produto, .produto-da-adicao) > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:is(#escolha-produto, .produto-da-adicao) > .ilustra {
+  width: 4.5rem;
+  height: 4.5rem;
 }
 
 #escolha-nome {

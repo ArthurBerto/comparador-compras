@@ -11,6 +11,7 @@ import {
   totalDaLinha,
 } from "./carrinho.js";
 import { trocarIlustracao } from "./desenhos.js";
+import { codigosDaLinha, mostrarFoto } from "./fotos.js";
 import { comVirgula } from "./itens-digitados.js";
 import { lerNumero } from "./preco.js";
 import { abrirJanela, abrirLeitor, escolher, seguir } from "./tela-codigo.js";
@@ -72,6 +73,7 @@ function criarLinhaNaTela(linha) {
   const cartao = $("modelo-da-linha").content.cloneNode(true).firstElementChild;
   const parte = (classe) => cartao.querySelector(`.${classe}`);
   trocarIlustracao(parte("ilustra"), linha.categoria);
+  mostrarFoto(parte("ilustra"), codigosDaLinha(linha));
   parte("nome").textContent = nome;
   parte("nome").setAttribute("aria-label", `Mudar ${nome}`);
   parte("nome").addEventListener("click", () => abrirFormulario(linha, { jaEsta: true }));
@@ -135,6 +137,9 @@ export function adicionarAoCarrinho({ digitado, ...nova }) {
 function abrirFormulario(linha, { jaEsta = false, repetido = 0 } = {}) {
   aberta = linha;
   mudando = jaEsta || repetido > 0;
+  const desenho = document.querySelector(".produto-da-adicao .ilustra");
+  trocarIlustracao(desenho, linha.categoria);
+  mostrarFoto(desenho, codigosDaLinha(linha));
   $("adicao-produto").hidden = !linha.ligacao;
   $("adicao-nome").textContent = linha.nome;
   $("adicao-detalhe").textContent = linha.detalhe ?? "";

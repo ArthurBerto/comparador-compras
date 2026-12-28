@@ -6,6 +6,8 @@ const ARQUIVOS = {{ arquivos | tojson }};
 // O leitor de códigos de barras é grande e quase nunca muda: tem a própria caixa.
 const CAIXA_DO_LEITOR = "leitor-{{ leitor }}";
 const LEITOR = {{ arquivos_do_leitor | tojson }};
+// Quem baixa e guarda as fotos é a página, em fotos.js.
+const CAIXA_DAS_FOTOS = "fotos";
 
 async function guardar(endereco) {
   const resposta = await fetch(endereco, { cache: "reload" });
@@ -23,6 +25,11 @@ async function doLeitor(endereco) {
   const resposta = await fetch(endereco);
   if (resposta.ok) await caixa.put(endereco, resposta.clone());
   return resposta;
+}
+
+async function daFoto(request) {
+  const caixa = await caches.open(CAIXA_DAS_FOTOS);
+  return (await caixa.match(new URL(request.url).pathname)) ?? fetch(request);
 }
 
 async function apagarVersoesAntigas() {
@@ -60,6 +67,8 @@ self.addEventListener("fetch", (evento) => {
     evento.respondWith(daCaixa(pathname).then((salvo) => salvo ?? fetch(request)));
   } else if (LEITOR.includes(pathname)) {
     evento.respondWith(doLeitor(pathname));
+  } else if (pathname.startsWith("/fotos/") && request.destination === "image") {
+    evento.respondWith(daFoto(request));
   } else if (request.mode === "navigate") {
     evento.respondWith(
       fetch(request).catch(async () => (await daCaixa("/sem-internet")) ?? Response.error()),
