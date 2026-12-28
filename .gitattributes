@@ -1,0 +1,2 @@
+# Cópia de terceiros: o GitHub não mostra as linhas no Pull Request.
+web/static/zxing-*/** linguist-vendored -diff -whitespace

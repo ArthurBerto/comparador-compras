@@ -3,6 +3,9 @@
 // para nunca misturar uma página nova com um script antigo.
 const CAIXA = "site-{{ versao }}";
 const ARQUIVOS = {{ arquivos | tojson }};
+// O leitor de códigos de barras é grande e quase nunca muda: tem a própria caixa.
+const CAIXA_DO_LEITOR = "leitor-{{ leitor }}";
+const LEITOR = {{ arquivos_do_leitor | tojson }};
 
 async function guardar(endereco) {
   const resposta = await fetch(endereco, { cache: "reload" });
@@ -12,9 +15,22 @@ async function guardar(endereco) {
   await caixa.put(endereco, resposta);
 }
 
+// Entrega o arquivo guardado ou baixa e guarda.
+async function doLeitor(endereco) {
+  const caixa = await caches.open(CAIXA_DO_LEITOR);
+  const salvo = await caixa.match(endereco);
+  if (salvo) return salvo;
+  const resposta = await fetch(endereco);
+  if (resposta.ok) await caixa.put(endereco, resposta.clone());
+  return resposta;
+}
+
 async function apagarVersoesAntigas() {
   for (const nome of await caches.keys()) {
-    if (nome.startsWith("site-") && nome !== CAIXA) await caches.delete(nome);
+    const antiga =
+      (nome.startsWith("site-") && nome !== CAIXA) ||
+      (nome.startsWith("leitor-") && nome !== CAIXA_DO_LEITOR);
+    if (antiga) await caches.delete(nome);
   }
   await clients.claim();
 }
@@ -27,6 +43,8 @@ async function daCaixa(endereco) {
 self.addEventListener("install", (evento) => {
   skipWaiting();
   evento.waitUntil(Promise.all(ARQUIVOS.map(guardar)));
+  // Se o leitor falhar, a busca continua valendo, e ele é baixado no primeiro uso.
+  evento.waitUntil(Promise.all(LEITOR.map(doLeitor)).catch(() => {}));
 });
 
 self.addEventListener("activate", (evento) => {
@@ -40,6 +58,8 @@ self.addEventListener("fetch", (evento) => {
 
   if (ARQUIVOS.includes(pathname)) {
     evento.respondWith(daCaixa(pathname).then((salvo) => salvo ?? fetch(request)));
+  } else if (LEITOR.includes(pathname)) {
+    evento.respondWith(doLeitor(pathname));
   } else if (request.mode === "navigate") {
     evento.respondWith(
       fetch(request).catch(async () => (await daCaixa("/sem-internet")) ?? Response.error()),

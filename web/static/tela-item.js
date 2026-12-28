@@ -34,7 +34,8 @@ function detalhar(compra) {
 }
 const onde = (compra) => `${dataCurta(compra.data)} · ${compra.loja}`;
 
-export function mostrarItem(novo) {
+// `lida` é a compra ligada ao código de barras, se o item foi aberto pela câmera.
+export function mostrarItem(novo, lida) {
   completo = novo;
   item = novo;
   medidas = escolherMedidas(novo.compras, novo.unidade);
@@ -47,8 +48,8 @@ export function mostrarItem(novo) {
   $("padronizar").hidden = item.padronizado;
   $("padronizar").href = `/produtos?busca=${encodeURIComponent(item.descricoes[0])}`;
 
-  const [ultima] = item.compras;
-  const [numero, unidade] = separarMedida(ultima.embalagem, item.unidade);
+  const { embalagem } = lida ?? item.compras[0];
+  const [numero, unidade] = separarMedida(embalagem, item.unidade);
   $("preco-hoje").value = "";
   $("tamanho").value = numero;
   $("medida").replaceChildren(
@@ -58,6 +59,18 @@ export function mostrarItem(novo) {
   );
   mostrarMarcas();
   mostrarCompras();
+  mostrarLida(lida);
+}
+
+// O que foi pago exatamente por esta embalagem, e o resto da tela na marca dela.
+function mostrarLida(lida) {
+  $("lida").hidden = !lida;
+  if (!lida) return;
+  $("lida-preco").textContent = `Você pagou ${reais(lida.pago)}`;
+  $("lida-onde").textContent = onde(lida);
+  $("lida-descricao").textContent = lida.descricao;
+  const marcas = [...$("marcas").children];
+  marcas.find((botao) => botao.dataset.marca === (lida.marca ?? ""))?.click();
 }
 
 function mostrarCompras() {
@@ -95,13 +108,15 @@ function mostrarMarcas() {
   };
   $("marcas").replaceChildren(
     criar("Todas as marcas", "", completo.compras),
-    ...marcas.map(({ marca, ultima }) =>
-      criar(
+    ...marcas.map(({ marca, ultima }) => {
+      const botao = criar(
         marca || "Sem marca",
         emDestaque(ultima.preco),
         completo.compras.filter((compra) => (compra.marca ?? "") === marca),
-      ),
-    ),
+      );
+      botao.dataset.marca = marca;
+      return botao;
+    }),
   );
 }
 

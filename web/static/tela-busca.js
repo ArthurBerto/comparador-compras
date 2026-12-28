@@ -1,7 +1,17 @@
 import { dataCurta, filtrar, medida, normalizar, reais } from "./busca.js";
+import { acharLinha } from "./codigo.js";
+import {
+  apagarPendentes,
+  enviar,
+  enviarPendentes,
+  esquecerConfirmados,
+  guardarPendente,
+  lerPendentes,
+} from "./codigos-pendentes.js";
 import { apagarCopia, guardarCopia, lerCopia } from "./copia.js";
 import { criarIlustracao, trocarIlustracao } from "./desenhos.js";
 import { escolherMedidas, mesmoTamanho, precoPor } from "./preco.js";
+import { escolher, prepararLeitor } from "./tela-codigo.js";
 import { mostrarItem } from "./tela-item.js";
 
 const LIMITE = 50; // cartões na tela; acima disso, é melhor digitar mais
@@ -14,6 +24,8 @@ let atualizadoEm = 0;
 let rolagem = 0; // posição da lista, para retomá-la ao voltar
 let veioDaLista = false;
 let categoria = null; // null mostra todas
+let codigos = {}; // código de barras: [descrição, unidade] da nota
+let lido = null; // código que abriu o item na tela
 
 const endereco = (item) => `#${encodeURIComponent(item.id)}`;
 
@@ -104,7 +116,9 @@ function marcarAberto() {
 function usar(texto) {
   if (texto === recebido) return;
   const primeiraVez = !itens;
-  itens = JSON.parse(texto).itens;
+  const dados = JSON.parse(texto);
+  itens = dados.itens;
+  codigos = { ...dados.codigos, ...lerPendentes() };
   recebido = texto;
   mostrarCategorias();
   mostrar();
@@ -133,12 +147,14 @@ async function carregar() {
   if (itens) avisar(`Preços de ${momento(salvaEm)}. Atualizando…`);
   else $("situacao").textContent = "Carregando preços…";
   try {
+    await enviarPendentes();
     const resposta = await fetch("/precos.json", {
       signal: AbortSignal.timeout(LIMITE_DE_ESPERA),
     });
     if (resposta.redirected) return location.assign("/entrar"); // acesso vencido
     const texto = await resposta.text();
     if (!resposta.ok) throw new Error(JSON.parse(texto).erro);
+    esquecerConfirmados(JSON.parse(texto).codigos);
     usar(texto);
     atualizadoEm = Date.now();
     avisar("Preços atualizados.");
@@ -169,7 +185,8 @@ function navegar({ manterRolagem = false } = {}) {
   $("painel-item").hidden = !item;
   marcarAberto();
   if (item) {
-    mostrarItem(item);
+    const linha = lido && acharLinha(itens, codigos[lido]);
+    mostrarItem(item, linha?.item === item ? linha.compra : undefined);
     if (manterRolagem) return;
     scrollTo(0, 0);
     $("item-nome").focus({ preventScroll: true });
@@ -179,11 +196,46 @@ function navegar({ manterRolagem = false } = {}) {
   }
 }
 
-$("resultados").addEventListener("click", (evento) => {
-  if (!evento.target.closest("a")) return;
+function sairDaLista() {
   // No computador a lista continua visível: trocar de item não muda a posição salva.
   if (!document.body.classList.contains("com-item")) rolagem = scrollY;
   veioDaLista = true;
+}
+
+function abrirPeloCodigo(codigo) {
+  lido = codigo;
+  $("lida-aviso").textContent = "";
+  const destino = endereco(acharLinha(itens, codigos[codigo]).item);
+  if (location.hash === destino) return navegar();
+  sairDaLista();
+  location.hash = destino;
+}
+
+// Vale na hora neste aparelho. O envio ao site vem depois e pode esperar o sinal.
+async function ligarCodigo(codigo, { compra }) {
+  const ligacao = [compra.descricao, compra.vendido];
+  codigos[codigo] = ligacao;
+  guardarPendente(codigo, ligacao);
+  abrirPeloCodigo(codigo);
+  const erro = await enviar(codigo, ligacao);
+  if (lido !== codigo) return;
+  $("lida-aviso").textContent = erro
+    ? `${erro} O código ainda não foi salvo no site.`
+    : "Código salvo. Na próxima vez, abre direto.";
+}
+
+prepararLeitor({
+  itens: () => itens ?? [],
+  conhece: (codigo) => Boolean(itens && acharLinha(itens, codigos[codigo])),
+  abrir: abrirPeloCodigo,
+  ligar: ligarCodigo,
+});
+$("lida-trocar").addEventListener("click", () => escolher(lido));
+
+$("resultados").addEventListener("click", (evento) => {
+  if (!evento.target.closest("a")) return;
+  lido = null;
+  sairDaLista();
 });
 $("voltar").addEventListener("click", (evento) => {
   evento.preventDefault();
@@ -200,6 +252,7 @@ $("tentar").addEventListener("click", carregar);
 $("sair").addEventListener("submit", async (evento) => {
   evento.preventDefault();
   await apagarCopia();
+  apagarPendentes();
   evento.target.submit();
 });
 

@@ -289,3 +289,37 @@ Na tela do item e em **Meses**, vale o preço da embalagem quando ela tem sempre
 tamanho. Com tamanhos diferentes, o destaque é o comparável: sem isso, um pacote menor
 pareceria sempre o mais barato. As contas e os dados salvos não mudam.
 **Custo:** a regra existe em dois lugares, no navegador e no servidor.
+
+## 45. Leitor de códigos dentro do site
+
+O Safari do iPhone ainda não oferece um leitor de códigos ligado por padrão (conferido em
+28/12/2026). O site leva uma cópia do ZXing, gratuito e aberto, que lê a câmera no próprio
+aparelho: nenhuma imagem é enviada. A cópia fica no repositório, e não em outro serviço,
+para funcionar sem internet.
+**Custo:** são cerca de 400 KB comprimidos, baixados uma vez e guardados à parte. A regra de
+segurança do site passa a aceitar WebAssembly, o formato do leitor. O iPhone pode pedir a
+permissão da câmera de novo, e o site não controla isso.
+
+## 46. Código ligado à descrição da nota
+
+O código aponta para a descrição e a unidade da nota, e não para o produto. É a descrição que
+diz a marca e o tamanho, então o preço mostrado é o daquela embalagem. Padronizar, corrigir ou
+desfazer não perde o código.
+**Custo:** se outra loja descreve o mesmo produto de outro jeito, "Você pagou" mostra só a
+descrição ligada; o histórico logo abaixo traz as duas. Se a descrição for corrigida na nota, o
+site pergunta de novo.
+
+## 47. Open Food Facts só para sugerir
+
+É um banco aberto, gratuito e sem chave, mas tinha cerca de 39 mil produtos do Brasil em
+28/12/2026: muitos vão faltar. Por isso ele só ordena as sugestões, e a pessoa confirma. A
+consulta sai do servidor e leva só o código. O nome recebido é mostrado com a fonte e não é
+salvo.
+**Custo:** o limite é de 15 consultas por minuto por endereço, e o do Vercel pode ser dividido
+com outros sites. Se a consulta falhar, resta escolher na lista.
+
+## 48. Código ligado sem internet
+
+A ligação vale na hora no aparelho e é enviada quando o site abrir com sinal. Ela só sai da fila
+depois de voltar na lista do site, então não se perde no caminho.
+**Custo:** até o envio, os outros aparelhos não conhecem o código.

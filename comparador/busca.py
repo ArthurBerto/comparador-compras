@@ -82,6 +82,9 @@ class Compra:
     pago: Decimal  # por unidade vendida: o preço da prateleira
     embalagem: Decimal  # quantos kg, L ou un há em cada unidade vendida
     marca: str | None = None
+    # Como veio na nota: é o que liga um código de barras a esta compra.
+    descricao: str = ""
+    unidade: str = ""
 
 
 @dataclass
@@ -163,6 +166,8 @@ def listar_precos(sessao: Session) -> list[ItemPago]:
                 pago=linha.preco_unitario,
                 embalagem=fator,
                 marca=linha.marca,
+                descricao=linha.descricao_original,
+                unidade=linha.unidade,
             )
         )
     return list(itens.values())

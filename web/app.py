@@ -13,20 +13,35 @@ from fastapi.staticfiles import StaticFiles
 
 from comparador.banco import BancoIndisponivel, conferir_banco
 from comparador.busca import ItemPago, listar_precos
-from web import acesso, telas_de_meses, telas_de_notas, telas_de_produtos
+from comparador.codigos import listar_codigos
+from web import (
+    acesso,
+    telas_de_codigos,
+    telas_de_meses,
+    telas_de_notas,
+    telas_de_produtos,
+)
 from web.comum import PASTA, abrir_sessao, templates, usar_banco
 
 # Guardados no aparelho para abrir sem internet. Os ícones PNG só servem à instalação.
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("application/wasm", ".wasm")
 ARQUIVOS_DO_APARELHO = [
     "/",
     "/sem-internet",
     *(
         f"/static/{arquivo.name}"
         for arquivo in sorted((PASTA / "static").iterdir())
-        if arquivo.suffix not in (".png", ".txt")
+        if arquivo.is_file() and arquivo.suffix not in (".png", ".txt")
     ),
+]
+# O leitor de códigos tem quase 1 MB. Fica guardado à parte, com a versão no nome da
+# pasta, para não ser baixado de novo a cada mudança do site.
+LEITOR = "zxing-3.1.9"
+ARQUIVOS_DO_LEITOR = [
+    f"/static/{LEITOR}/{nome}"
+    for nome in ("share.js", "reader/index.js", "reader/zxing_reader.wasm")
 ]
 # Muda sempre que uma página, um script ou um estilo muda.
 VERSAO_DO_SITE = hashlib.sha256(
@@ -34,6 +49,7 @@ VERSAO_DO_SITE = hashlib.sha256(
         arquivo.read_bytes()
         for pasta in ("static", "templates")
         for arquivo in sorted((PASTA / pasta).iterdir())
+        if arquivo.is_file()
     )
 ).hexdigest()[:12]
 
@@ -43,7 +59,9 @@ SEM_LOGIN = ("/entrar", "/api/notas", "/sw.js")
 
 CABECALHOS = {
     "Content-Security-Policy": (
-        "default-src 'self'; base-uri 'none'; form-action 'self'; "
+        # wasm-unsafe-eval só libera WebAssembly, usado pelo leitor de códigos.
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; "
+        "base-uri 'none'; form-action 'self'; "
         "frame-ancestors 'none'"
     ),
     "Referrer-Policy": "same-origin",
@@ -54,7 +72,7 @@ CABECALHOS = {
 # Sem as páginas de documentação automáticas: elas descreveriam o site a qualquer um.
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=PASTA / "static"), name="static")
-for telas in (telas_de_notas, telas_de_produtos, telas_de_meses):
+for telas in (telas_de_notas, telas_de_produtos, telas_de_meses, telas_de_codigos):
     app.include_router(telas.router)
 
 
@@ -134,7 +152,12 @@ def service_worker(request: Request):
     return templates.TemplateResponse(
         request,
         "sw.js",
-        {"versao": VERSAO_DO_SITE, "arquivos": ARQUIVOS_DO_APARELHO},
+        {
+            "versao": VERSAO_DO_SITE,
+            "arquivos": ARQUIVOS_DO_APARELHO,
+            "leitor": LEITOR,
+            "arquivos_do_leitor": ARQUIVOS_DO_LEITOR,
+        },
         media_type="text/javascript",
     )
 
@@ -142,7 +165,10 @@ def service_worker(request: Request):
 @app.get("/precos.json")
 def precos():
     with abrir_sessao() as sessao:
-        return {"itens": [resumir_item(item) for item in listar_precos(sessao)]}
+        return {
+            "itens": [resumir_item(item) for item in listar_precos(sessao)],
+            "codigos": listar_codigos(sessao),
+        }
 
 
 @app.exception_handler(BancoIndisponivel)
@@ -172,6 +198,8 @@ def resumir_item(item: ItemPago) -> dict:
                 "pago": float(compra.pago),
                 "embalagem": float(compra.embalagem),
                 "marca": compra.marca,
+                "descricao": compra.descricao,
+                "vendido": compra.unidade,
             }
             for compra in item.compras
         ],
