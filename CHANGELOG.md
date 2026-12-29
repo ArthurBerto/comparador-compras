@@ -6,6 +6,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- **Comparação com outras marcas** ao ler um código nunca comprado: escolha o tipo, confira
+  marca e tamanho e veja o preço da prateleira contra a última compra de cada marca, no item e
+  no carrinho. **Exige rodar o workflow Migrar banco.**
 - **Foto dos produtos** com código de barras ligado, quando existe no SI5 Global. Fica
   guardada no banco e no aparelho; sem foto, continua o desenho da categoria.
   **Exige rodar o workflow Migrar banco e cadastrar CHAVE_DO_SI5 no Vercel.**

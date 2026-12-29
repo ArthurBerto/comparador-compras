@@ -1,5 +1,5 @@
 // Contas da tela do item, sem tocar na página. Testadas em tests/preco.test.mjs.
-import { MENORES, medida, reais } from "./busca.js";
+import { MENORES, dataCurta, medida, normalizar, reais } from "./busca.js";
 
 export const mesmoTamanho = (a, b) => Math.abs(a - b) < 1e-9;
 
@@ -63,6 +63,34 @@ export function porMarca(compras) {
   return [...ultimas]
     .map(([marca, ultima]) => ({ marca, ultima }))
     .sort((a, b) => a.ultima.preco - b.ultima.preco);
+}
+
+// A última compra de cada marca, para comparar com a que está na mão. Quem já foi comprado
+// se compara com a própria marca à parte; quem é novo, com todas.
+export function outrasMarcas(compras, { marca, nova } = {}) {
+  const propria = normalizar(marca ?? "");
+  return porMarca(compras)
+    .filter((outra) => nova || normalizar(outra.marca) !== propria)
+    .map(({ marca: nome, ultima: { preco, embalagem, data } }) => ({
+      marca: nome,
+      preco,
+      embalagem,
+      data,
+    }));
+}
+
+// "▼ 12,5% mais barato que Vale 2 kg: R$ 8,00/kg em 28/12/2026". Sem o preço de hoje, só o
+// que foi pago.
+export function compararComMarca(outra, unidade, base, precoHoje, tamanho) {
+  const nome = `${outra.marca || "Sem marca"} ${medida(outra.embalagem, unidade)}`;
+  const pago = `${precoPor(outra.preco, base, unidade)} em ${dataCurta(outra.data)}`;
+  if (!precoHoje || !tamanho) return `${nome}: ${pago}`;
+  const { situacao, porcentagem } = comparar(precoHoje, tamanho, outra.preco, outra.preco);
+  if (situacao === "igual") return `= Mesmo preço que ${nome}: ${pago}`;
+  const quanto = porcentagem.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  return situacao === "caro"
+    ? `▲ ${quanto}% mais caro que ${nome}: ${pago}`
+    : `▼ ${quanto}% mais barato que ${nome}: ${pago}`;
 }
 
 // Posições no gráfico, da compra mais antiga à mais recente. A distância horizontal

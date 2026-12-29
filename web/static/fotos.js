@@ -1,6 +1,6 @@
 // Fotos dos produtos com código de barras ligado. Ficam guardadas no aparelho, para
 // aparecer sem internet. Quem não tem foto continua com o desenho da categoria.
-import { codigosDaLigacao } from "./codigo.js";
+import { codigosDaCompra as acharCodigos, codigosDaLigacao } from "./codigo.js";
 
 const CAIXA = "fotos-si5";
 const INTERVALO = 2_000;
@@ -9,7 +9,7 @@ const FALHAS_SEGUIDAS = 3; // sem sinal ou sem consultas no dia, não adianta in
 const VALIDADE = 30 * 24 * 60 * 60 * 1000; // depois disso, procura de novo
 
 const guardadas = new Map(); // código: { tem, em }
-let ligacoes = {}; // código de barras: [descrição, unidade] da nota
+let ligacoes = {}; // código de barras: a ligação, como em acharLinha()
 let baixando = false;
 
 const endereco = (codigo) => `/fotos/${codigo}`;
@@ -83,8 +83,7 @@ export function mostrarFoto(svg, codigos) {
 }
 
 // Só a foto daquela embalagem: a de outra marca ou tamanho confundiria na prateleira.
-export const codigosDaCompra = ({ descricao, vendido }) =>
-  codigosDaLigacao(ligacoes, [descricao, vendido]);
+export const codigosDaCompra = (item, compra) => acharCodigos(ligacoes, item, compra);
 export const codigosDaLinha = ({ codigo, ligacao }) => [
   codigo,
   ...(ligacao ? codigosDaLigacao(ligacoes, ligacao) : []),

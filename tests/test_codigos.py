@@ -3,6 +3,7 @@
 import io
 import json
 import re
+from decimal import Decimal
 from email.message import Message
 from urllib.error import HTTPError, URLError
 
@@ -12,8 +13,15 @@ from sqlalchemy.orm import Session
 
 from comparador import codigos
 from comparador.codigos import CodigoInvalido, ProdutoConsultado, ler_codigo
-from comparador.modelos import CodigoDeBarras
-from comparador.produtos import desfazer, listar_apelidos
+from comparador.modelos import CodigoDeBarras, Item, Nota, Produto
+from comparador.produtos import (
+    Escolha,
+    desfazer,
+    editar,
+    listar_apelidos,
+    listar_marcas,
+    listar_pendentes,
+)
 from tests.dados import popular
 from web.app import ARQUIVOS_DO_LEITOR, LEITOR
 
@@ -115,6 +123,108 @@ def test_desfazer_a_padronizacao_nao_perde_o_codigo(engine, compras, cliente):
     assert "ARROZ 5KG" in [item["nome"] for item in lista["itens"]]
 
 
+def ligar_novo(engine, cliente, **campos):
+    """Liga o código a um arroz que nunca foi comprado."""
+    with Session(engine) as sessao:
+        arroz = sessao.scalar(select(Produto.id).where(Produto.nome_padrao == "Arroz"))
+    dados = {"codigo": CODIGO, "produto": arroz, "marca": "Vale Fictício"}
+    resposta = cliente.post("/codigos/tipo", data=dados | {"tamanho": "2"} | campos)
+    return resposta, str(arroz)
+
+
+def ler_ligacoes(cliente):
+    return cliente.get("/precos.json").json()["codigos"]
+
+
+def test_codigo_nunca_comprado_entra_em_um_tipo(engine, compras, cliente):
+    resposta, arroz = ligar_novo(engine, cliente)
+    assert resposta.status_code == 200
+    assert ler_ligacoes(cliente) == {CODIGO: [arroz, "Vale Fictício", 2.0]}
+    # As duas formas se substituem, sem sobrar nada da anterior.
+    assert cliente.post("/codigos", data=ARROZ).status_code == 200
+    assert ler_ligacoes(cliente) == {CODIGO: ["ARROZ 5KG", "UN"]}
+    assert ligar_novo(engine, cliente)[0].status_code == 200
+    assert ler_ligacoes(cliente) == {CODIGO: [arroz, "Vale Fictício", 2.0]}
+
+
+@pytest.mark.parametrize(
+    "campos",
+    [
+        {"codigo": "123"},
+        {"produto": "999999"},
+        {"marca": " - "},
+        {"tamanho": "0"},
+        {"tamanho": "NaN"},
+        {"tamanho": "1000000"},
+    ],
+)
+def test_recusa_tipo_invalido(engine, compras, cliente, campos):
+    assert ligar_novo(engine, cliente, **campos)[0].status_code == 422
+    assert ler_ligacoes(cliente) == {}
+
+
+def test_marca_do_codigo_ajuda_a_padronizar_a_nota(engine, compras, cliente):
+    ligar_novo(engine, cliente)
+    with Session(engine) as sessao:
+        assert listar_marcas(sessao) == ["Vale Fictício"]
+        nota = sessao.scalars(select(Nota)).first()
+        nota.itens.append(
+            Item(
+                descricao_original="ARROZ VALE FICTICIO 2KG",
+                quantidade=1,
+                unidade="UN",
+                preco_unitario=16,
+                valor_total=16,
+            )
+        )
+        sessao.commit()
+        novo = next(p for p in listar_pendentes(sessao) if "VALE" in p.descricao)
+        assert (novo.produto, novo.marca, novo.fator) == ("Arroz", "Vale Fictício", 2)
+    assert ligar_novo(engine, cliente, marca="vale ficticio")[0].status_code == 200
+    assert next(iter(ler_ligacoes(cliente).values()))[1] == "Vale Fictício"
+
+
+def editar_arroz(sessao, **campos):
+    """Muda todas as descrições do arroz, uma a uma, como na tela."""
+    for apelido in listar_apelidos(sessao):
+        if apelido.produto.nome_padrao == "Arroz":
+            padrao = {
+                "descricao": apelido.descricao_original,
+                "unidade": apelido.unidade,
+                "produto": "Arroz",
+                "categoria": "Mercearia",
+                "unidade_base": "kg",
+                "fator": apelido.fator_conversao,
+            }
+            editar(sessao, apelido, Escolha(**(padrao | campos)))
+
+
+def test_juntar_dois_tipos_leva_os_codigos(engine, compras, cliente):
+    ligar_novo(engine, cliente)
+    with Session(engine) as sessao:
+        editar_arroz(sessao, produto="Café")
+        cafe = sessao.scalar(select(Produto.id).where(Produto.nome_padrao == "Café"))
+    assert ler_ligacoes(cliente) == {CODIGO: [str(cafe), "Vale Fictício", 2.0]}
+
+
+def test_tipo_desfeito_ou_com_outra_medida_solta_o_codigo(engine, compras, cliente):
+    ligar_novo(engine, cliente)
+    with Session(engine) as sessao:
+        for apelido in listar_apelidos(sessao):
+            if apelido.descricao_original == "ARROZ 1KG":
+                desfazer(sessao, apelido)
+    assert ler_ligacoes(cliente)  # o tipo continua existindo
+    with Session(engine) as sessao:
+        editar_arroz(sessao, unidade_base="un", fator=Decimal(1))
+    assert ler_ligacoes(cliente) == {}
+
+    ligar_novo(engine, cliente)
+    with Session(engine) as sessao:
+        for apelido in listar_apelidos(sessao):
+            desfazer(sessao, apelido)
+    assert ler_ligacoes(cliente) == {}
+
+
 def test_consulta_o_nome_sem_enviar_nada_pessoal(cliente, responder):
     pedidos = responder(
         json.dumps(
@@ -186,6 +296,7 @@ def test_visitante_nao_usa_os_codigos(visitante):
         visitante.get(f"/codigos/{CODIGO}"),
         visitante.get(f"/fotos/{CODIGO}"),
         visitante.post("/codigos", data=ARROZ),
+        visitante.post("/codigos/tipo", data={}),
     ):
         assert resposta.headers["location"] == "/entrar"
 

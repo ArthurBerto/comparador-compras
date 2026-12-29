@@ -3,9 +3,11 @@ import test from "node:test";
 
 import {
   comparar,
+  compararComMarca,
   escolherMedidas,
   lerNumero,
   menorCompra,
+  outrasMarcas,
   pontos,
   porMarca,
   precoPor,
@@ -101,4 +103,23 @@ test("escreve o preço com a quantidade", () => {
   assert.equal(texto(30, 1, "kg"), "R$ 30,00/kg");
   assert.equal(texto(59, 0.1, "kg"), "R$ 5,90/100 g");
   assert.equal(texto(8.8, 0.6, "L"), "R$ 5,28 por 600 ml");
+});
+
+test("compara o preço da prateleira com as outras marcas", () => {
+  const pagas = [
+    { marca: "Serra", preco: 8, embalagem: 2, data: "2026-12-28" },
+    { marca: "Vale", preco: 7, embalagem: 5, data: "2026-11-28" },
+  ];
+  const marcas = (naMao) => outrasMarcas(pagas, naMao).map(({ marca }) => marca);
+  assert.deepEqual(marcas({ marca: "SERRA" }), ["Vale"]);
+  // Outro tamanho, nunca comprado, também se compara com a própria marca.
+  assert.deepEqual(marcas({ marca: "Serra", nova: true }), ["Vale", "Serra"]);
+
+  const [vale] = outrasMarcas(pagas, { marca: "Serra" });
+  const escrever = (...hoje) =>
+    compararComMarca(vale, "kg", 1, ...hoje).replaceAll("\u00a0", " ");
+  assert.equal(escrever(null, 2), "Vale 5 kg: R$ 7,00/kg em 28/11/2026");
+  assert.match(escrever(16, 2), /^▲ 14,3% mais caro que Vale 5 kg: R\$ 7,00\/kg/);
+  assert.match(escrever(12.6, 2), /^▼ 10% mais barato que Vale 5 kg/);
+  assert.match(escrever(14, 2), /^= Mesmo preço que Vale 5 kg/);
 });

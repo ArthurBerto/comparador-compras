@@ -5,11 +5,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, union, update
 from sqlalchemy.orm import Session, contains_eager
 
 from comparador.formato import normalizar
-from comparador.modelos import Apelido, Categoria, Item, Produto
+from comparador.modelos import Apelido, Categoria, CodigoDeBarras, Item, Produto
 
 CATEGORIAS = [
     "Bebidas",
@@ -120,14 +120,14 @@ def buscar_produto(sessao: Session, nome: str) -> Produto | None:
 
 
 def listar_marcas(sessao: Session) -> list[str]:
-    return list(
-        sessao.scalars(
-            select(Apelido.marca)
-            .where(Apelido.marca.is_not(None))
-            .distinct()
-            .order_by(Apelido.marca)
+    """As marcas das notas e as dos códigos lidos antes da primeira compra."""
+    marcas = union(
+        *(
+            select(tabela.marca).where(tabela.marca.is_not(None))
+            for tabela in (Apelido, CodigoDeBarras)
         )
-    )
+    ).subquery()
+    return list(sessao.scalars(select(marcas.c.marca).order_by(marcas.c.marca)))
 
 
 def listar_pendentes(sessao: Session) -> list[Escolha]:
@@ -175,14 +175,11 @@ def padronizar(sessao: Session, escolhas: list[Escolha]) -> None:
 
 
 def _padronizar_uma(sessao: Session, escolha: Escolha) -> None:
-    digitada = _arrumar_marca(escolha.marca)
-    # Reaproveita a grafia já usada, para "itambe" e "Itambé" serem a mesma marca.
-    usadas = {normalizar(marca): marca for marca in listar_marcas(sessao)}
     apelido = Apelido(
         descricao_original=escolha.descricao,
         unidade=escolha.unidade,
         produto=_obter_produto(sessao, escolha),
-        marca=usadas.get(normalizar(digitada or ""), digitada),
+        marca=arrumar_marca(sessao, escolha.marca),
         fator_conversao=escolha.fator,
     )
     sessao.add(apelido)
@@ -199,6 +196,13 @@ def _padronizar_uma(sessao: Session, escolha: Escolha) -> None:
 
 def _arrumar(texto: str | None) -> str:
     return " ".join((texto or "").split())
+
+
+def arrumar_marca(sessao: Session, texto: str | None) -> str | None:
+    """Reaproveita a grafia já usada, para "itambe" e "Itambé" serem a mesma marca."""
+    digitada = _arrumar_marca(texto)
+    usadas = {normalizar(marca): marca for marca in listar_marcas(sessao)}
+    return usadas.get(normalizar(digitada or ""), digitada)
 
 
 def _arrumar_marca(texto: str | None) -> str | None:
@@ -253,6 +257,11 @@ def editar(sessao: Session, apelido: Apelido, escolha: Escolha) -> None:
                 f"{antigo.nome_padrao} tem outros itens medidos em "
                 f"{antigo.unidade_base}. Use a mesma medida ou outro nome."
             )
+        if escolha.unidade_base != antigo.unidade_base:
+            # O tamanho destes códigos estava na medida antiga: o site pergunta de novo.
+            sessao.execute(
+                delete(CodigoDeBarras).where(CodigoDeBarras.produto_id == antigo.id)
+            )
         antigo.nome_padrao = nome
         antigo.categoria = _obter_categoria(sessao, escolha.categoria)
         antigo.unidade_base = escolha.unidade_base
@@ -265,8 +274,18 @@ def editar(sessao: Session, apelido: Apelido, escolha: Escolha) -> None:
     # Corrigir a grafia da marca, como um acento, vale para todos os itens dela.
     for grafia in listar_marcas(sessao):
         if marca and grafia != marca and normalizar(grafia) == normalizar(marca):
+            for tabela in (Apelido, CodigoDeBarras):
+                sessao.execute(
+                    update(tabela).where(tabela.marca == grafia).values(marca=marca)
+                )
+    novo = apelido.produto
+    if novo is not antigo and novo.unidade_base == antigo.unidade_base:
+        if not _tem_apelidos(sessao, antigo):
+            # Os dois viraram um: os códigos nunca comprados vão junto.
             sessao.execute(
-                update(Apelido).where(Apelido.marca == grafia).values(marca=marca)
+                update(CodigoDeBarras)
+                .where(CodigoDeBarras.produto_id == antigo.id)
+                .values(produto_id=novo.id)
             )
     _apagar_se_vazio(sessao, antigo)
     sessao.commit()
@@ -279,9 +298,17 @@ def _tem_outros(sessao: Session, apelido: Apelido) -> bool:
     return sessao.scalar(outros.limit(1)) is not None
 
 
+def _tem_apelidos(sessao: Session, produto: Produto) -> bool:
+    apelidos = select(Apelido.id).where(Apelido.produto == produto)
+    return sessao.scalar(apelidos.limit(1)) is not None
+
+
 def _apagar_se_vazio(sessao: Session, produto: Produto) -> None:
-    """Um produto sem apelidos não tem itens e só ocuparia o nome."""
-    if not sessao.scalar(select(Apelido.id).where(Apelido.produto == produto).limit(1)):
+    """Um produto sem apelidos não tem itens e só ocuparia o nome.
+
+    O banco apaga junto os códigos nunca comprados dele.
+    """
+    if not _tem_apelidos(sessao, produto):
         sessao.delete(produto)
 
 

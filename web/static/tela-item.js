@@ -3,10 +3,12 @@ import { trocarIlustracao } from "./desenhos.js";
 import { codigosDaCompra, mostrarFoto } from "./fotos.js";
 import {
   comparar,
+  compararComMarca,
   escolherMedidas,
   lerNumero,
   menorCompra,
   mesmoTamanho,
+  outrasMarcas,
   pontos,
   porMarca,
   precoPor,
@@ -71,6 +73,15 @@ export function mostrarItem(novo, lida) {
 function mostrarLida(lida) {
   $("lida").hidden = !lida;
   if (!lida) return;
+  if (lida.nova) {
+    $("lida-preco").textContent = "Você ainda não comprou este";
+    $("lida-onde").textContent = "Digite o preço de hoje para comparar com as outras marcas.";
+    $("lida-descricao").textContent = [
+      `${completo.nome} ${lida.marca}`,
+      medida(lida.embalagem, completo.unidade),
+    ].join(" · ");
+    return;
+  }
   $("lida-preco").textContent = `Você pagou ${reais(lida.pago)}`;
   $("lida-onde").textContent = onde(lida);
   $("lida-descricao").textContent = lida.descricao;
@@ -80,11 +91,13 @@ function mostrarLida(lida) {
 
 // A embalagem do código lido ou, em outra marca, a última comprada.
 const compraNaTela = () =>
-  item.compras.includes(daEmbalagem) ? daEmbalagem : item.compras[0];
+  (daEmbalagem?.nova && item === completo) || item.compras.includes(daEmbalagem)
+    ? daEmbalagem
+    : item.compras[0];
 
 function mostrarCompras() {
   const [ultima] = item.compras;
-  mostrarFoto(document.querySelector(".vitrine .ilustra"), codigosDaCompra(compraNaTela()));
+  mostrarFoto(document.querySelector(".vitrine .ilustra"), codigosDaCompra(completo, compraNaTela()));
   const menor = menorCompra(item.compras);
   $("ultimo-preco").textContent = emDestaque(ultima.preco);
   $("ultimo-detalhe").textContent = detalhar(ultima);
@@ -108,7 +121,7 @@ function mostrarMarcas() {
     preco.textContent = detalhe;
     botao.append(nome, preco);
     botao.addEventListener("click", () => {
-      item = { ...completo, compras };
+      item = compras === completo.compras ? completo : { ...completo, compras };
       for (const outro of $("marcas").children) {
         outro.setAttribute("aria-pressed", String(outro === botao));
       }
@@ -141,7 +154,7 @@ export function itemNaTela() {
   const compra = compraNaTela();
   const tamanho = lerEmbalagem();
   return {
-    item,
+    item: completo,
     compra,
     preco: lerNumero($("preco-hoje").value),
     outroTamanho:
@@ -183,6 +196,17 @@ function mostrarVeredito() {
       ? ""
       : `Nesta embalagem: ${reais(conta.naEmbalagem)} ${sentido}`;
   $("veredito-menor").textContent = conta.recorde ? "É o menor preço até agora." : "";
+  // Em "Todas as marcas", sem um código lido, não se sabe qual marca está na mão.
+  const naMao = compraNaTela();
+  const outras =
+    item === completo && !daEmbalagem ? [] : outrasMarcas(completo.compras, naMao);
+  $("veredito-outras").replaceChildren(
+    ...outras.map((outra) => {
+      const linha = document.createElement("li");
+      linha.textContent = compararComMarca(outra, item.unidade, medidas.base, preco, tamanho);
+      return linha;
+    }),
+  );
 }
 
 function mostrarHistorico(menor) {

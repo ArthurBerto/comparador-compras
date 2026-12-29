@@ -1,6 +1,7 @@
 """Códigos de barras: consultar o nome e a foto, e ligar o código a um item."""
 
 from dataclasses import asdict
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Form
@@ -10,6 +11,7 @@ from comparador.codigos import (
     CodigoInvalido,
     ConsultaIndisponivel,
     consultar,
+    ligar_ao_tipo,
     ligar_codigo,
 )
 from comparador.fotos import buscar_foto, guardar_foto, ler_foto
@@ -60,6 +62,24 @@ def salvar_codigo(
     with abrir_sessao() as sessao:
         try:
             ligar_codigo(sessao, codigo, descricao, unidade)
+        except CodigoInvalido as erro:
+            return JSONResponse({"erro": str(erro)}, status_code=422)
+    return {"salvo": True}
+
+
+@router.post("/codigos/tipo")
+def salvar_codigo_novo(
+    codigo: Annotated[str, Form()],
+    produto: Annotated[int, Form(ge=1, lt=2**31)],
+    marca: Annotated[str, Form(max_length=60)],
+    tamanho: Annotated[
+        Decimal, Form(gt=0, lt=1_000_000, max_digits=12, decimal_places=6)
+    ],
+):
+    """Um código nunca comprado: o tipo, a marca e o tamanho, na medida do tipo."""
+    with abrir_sessao() as sessao:
+        try:
+            ligar_ao_tipo(sessao, codigo, produto, marca, tamanho)
         except CodigoInvalido as erro:
             return JSONResponse({"erro": str(erro)}, status_code=422)
     return {"salvo": True}

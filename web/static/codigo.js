@@ -1,5 +1,6 @@
 // Regras do código de barras, sem tocar na página. Testadas em tests/codigo.test.mjs.
 import { normalizar } from "./busca.js";
+import { mesmoTamanho } from "./preco.js";
 
 // Confere o código, como ler_codigo() em comparador/codigos.py.
 // Devolve { codigo } com 8 ou 13 números, ou { erro } com o motivo.
@@ -39,15 +40,46 @@ export function listarLinhas(itens) {
   return linhas;
 }
 
-// `ligacao` é [descrição, unidade], como em /precos.json.
+const mesmaMarca = (a, b) => normalizar(a ?? "") === normalizar(b ?? "");
+
+// `ligacao` vem de /precos.json: [descrição, unidade] de uma linha da nota ou, para o que
+// nunca foi comprado, [id do tipo, marca, tamanho].
 export function acharLinha(itens, ligacao) {
   if (!ligacao) return undefined;
+  if (ligacao.length === 3) return acharExato(itens, ligacao);
   return listarLinhas(itens).find(
     ({ compra }) => compra.descricao === ligacao[0] && compra.vendido === ligacao[1],
   );
 }
 
-// Os códigos ligados a [descrição, unidade]. A mesma linha da nota pode ter mais de um.
+// Depois da primeira nota com a mesma marca e tamanho, vale a compra. Antes disso, `nova`
+// avisa que não há preço pago.
+function acharExato(itens, [id, marca, tamanho]) {
+  const item = itens.find((candidato) => candidato.id === id);
+  if (!item) return undefined;
+  const comprada = item.compras.find(
+    (compra) => mesmaMarca(compra.marca, marca) && mesmoTamanho(compra.embalagem, tamanho),
+  );
+  const compra = comprada ?? { nova: true, marca, embalagem: tamanho };
+  return { item, compra, nome: `${item.nome} ${marca}` };
+}
+
+// Os códigos de uma compra, ligados à linha da nota ou ao tipo, marca e tamanho dela.
+export const codigosDaCompra = (codigos, item, compra) =>
+  Object.keys(codigos).filter((codigo) => {
+    const ligacao = codigos[codigo];
+    if (ligacao.length === 3) {
+      const [id, marca, tamanho] = ligacao;
+      return (
+        id === item.id &&
+        mesmaMarca(marca, compra.marca) &&
+        mesmoTamanho(tamanho, compra.embalagem)
+      );
+    }
+    return ligacao[0] === compra.descricao && ligacao[1] === compra.vendido;
+  });
+
+// Os códigos com esta mesma ligação. A mesma linha da nota pode ter mais de um.
 export const codigosDaLigacao = (codigos, ligacao) =>
   Object.keys(codigos).filter((codigo) => String(codigos[codigo]) === String(ligacao));
 

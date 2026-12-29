@@ -3,6 +3,7 @@
 import json
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 from functools import lru_cache
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -12,7 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from comparador.modelos import CodigoDeBarras, Item
+from comparador.modelos import CodigoDeBarras, Item, Produto
+from comparador.produtos import arrumar_marca
 
 # Consulta gratuita e sem chave. "all" inclui limpeza e higiene, e não só alimentos.
 ENDERECO = "https://world.openfoodfacts.org/api/v3/product/{}?" + urlencode(
@@ -64,10 +66,15 @@ def _digito_confere(codigo: str) -> bool:
     )
 
 
-def listar_codigos(sessao: Session) -> dict[str, list[str]]:
-    """{"7890000000000": ["ARROZ 5KG", "UN"]}"""
+def listar_codigos(sessao: Session) -> dict[str, list]:
+    """O que cada código é: a linha da nota ou, se nunca foi comprado, o produto exato.
+
+    {"7890000000000": ["ARROZ 5KG", "UN"], "7890000000017": ["12", "Prato Fino", 2.0]}
+    """
     return {
         ligacao.codigo: [ligacao.descricao_original, ligacao.unidade]
+        if ligacao.produto_id is None
+        else [str(ligacao.produto_id), ligacao.marca, float(ligacao.tamanho)]
         for ligacao in sessao.scalars(select(CodigoDeBarras))
     }
 
@@ -80,11 +87,36 @@ def ligar_codigo(sessao: Session, codigo: str, descricao: str, unidade: str) -> 
     )
     if sessao.scalar(comprada.limit(1)) is None:
         raise CodigoInvalido("Este item não está mais nas suas notas.")
-    escolha = {"descricao_original": descricao, "unidade": unidade}
+    _salvar(sessao, codigo, descricao_original=descricao, unidade=unidade)
+
+
+def ligar_ao_tipo(
+    sessao: Session, codigo: str, produto_id: int, marca: str, tamanho: Decimal
+) -> None:
+    """Liga um código nunca comprado a um produto que já está nas notas."""
+    codigo = ler_codigo(codigo)
+    marca_certa = arrumar_marca(sessao, marca)
+    if not marca_certa:
+        raise CodigoInvalido("Informe a marca.")
+    if sessao.get(Produto, produto_id) is None:
+        raise CodigoInvalido("Este tipo de produto não existe mais.")
+    _salvar(
+        sessao,
+        codigo,
+        produto_id=produto_id,
+        marca=marca_certa,
+        tamanho=tamanho,
+    )
+
+
+def _salvar(sessao: Session, codigo: str, **escolha) -> None:
+    # O que não foi escolhido volta a ser vazio: cada código tem uma forma só.
+    colunas = ("descricao_original", "unidade", "produto_id", "marca", "tamanho")
+    campos = {coluna: escolha.get(coluna) for coluna in colunas}
     sessao.execute(
         insert(CodigoDeBarras)
-        .values(codigo=codigo, **escolha)
-        .on_conflict_do_update(index_elements=["codigo"], set_=escolha)
+        .values(codigo=codigo, **campos)
+        .on_conflict_do_update(index_elements=["codigo"], set_=campos)
     )
     sessao.commit()
 

@@ -1,23 +1,26 @@
 // Janela do código de barras: lê pela câmera e, se o código é novo, pergunta qual é o
 // produto. Serve para consultar um item ou para pôr vários no carrinho, um após o outro.
-import { dataCurta, filtrar, medida, reais } from "./busca.js";
+import { MENORES, dataCurta, filtrar, medida, normalizar, reais, separarMedida } from "./busca.js";
 import { ligarCamera } from "./camera.js";
-import { lerCodigo, listarLinhas, sugerir } from "./codigo.js";
+import { lerCodigo, lerTamanho, listarLinhas, sugerir } from "./codigo.js";
 import { criarIlustracao } from "./desenhos.js";
 import { baixarFoto, codigosDaCompra, mostrarFoto } from "./fotos.js";
+import { escolherMedidas, lerNumero, precoPor } from "./preco.js";
 
 const LIMITE = 30;
 const ESPERA = 8_000; // pelo nome do produto
 const $ = (id) => document.getElementById(id);
 const janela = $("leitor");
-const PARTES = ["leitura", "escolha", "adicao"];
+const PARTES = ["leitura", "escolha", "tipos", "exato", "adicao"];
 
-// { itens(), conhece(codigo), abrir(codigo), ligar(codigo, linha) } e, para o carrinho,
+// { itens(), conhece(codigo), abrir(codigo), ligar(codigo, ligacao) } e, para o carrinho,
 // { noCarrinho(codigo), adicionar({ codigo, linha, nome }), resumo() }
 let pagina = null;
 let paraCarrinho = false;
 let lendo = false; // a janela foi aberta pela câmera, e não por um botão do carrinho
 let nomeConsultado = "";
+let consultado = null; // o que o Open Food Facts respondeu
+let tipo = null; // o item escolhido para um produto nunca comprado
 let camera = null;
 let codigo = null; // o que espera uma escolha
 let sugestoes = null; // null enquanto o nome é consultado
@@ -105,15 +108,15 @@ export async function escolher(novo, { carrinho = paraCarrinho } = {}) {
   paraCarrinho = carrinho;
   sugestoes = novo ? null : [];
   nomeConsultado = "";
+  consultado = null;
   $("busca-da-escolha").value = "";
   $("escolha-produto").hidden = !novo;
   $("escolha-dica").textContent = !novo
     ? "Procure nas suas compras ou adicione um produto novo."
     : carrinho
       ? "Toque no item para ligar o código a ele. Só é preciso uma vez."
-      : "Toque no item para ligar o código a ele. Só é preciso uma vez. " +
-        "Nunca comprou? Feche e use a busca.";
-  $("produto-novo").hidden = !carrinho;
+      : "Toque no item para ligar o código a ele. Só é preciso uma vez.";
+  $("produto-novo").hidden = !carrinho && !novo;
   $("escolha-codigo").textContent = `Código ${novo}`;
   $("escolha-nome").textContent = "Consultando o nome do produto…";
   $("escolha-fonte").hidden = true;
@@ -135,7 +138,10 @@ export async function escolher(novo, { carrinho = paraCarrinho } = {}) {
     if (produto) {
       const partes = [produto.nome, produto.marca, produto.tamanho].filter(Boolean);
       nome = partes.join(" · ") || "Produto sem nome no banco aberto.";
-      if (codigo === novo) nomeConsultado = partes.join(" ");
+      if (codigo === novo) {
+        nomeConsultado = partes.join(" ");
+        consultado = produto;
+      }
       achadas = sugerir(listarLinhas(pagina.itens()), produto);
       fonte = true;
     }
@@ -167,10 +173,10 @@ function criarOpcao(linha) {
   textos.append(nome, detalhe, pago);
   const desenho = criarIlustracao(item.categoria);
   botao.append(desenho, textos);
-  mostrarFoto(desenho, codigosDaCompra(compra));
+  mostrarFoto(desenho, codigosDaCompra(item, compra));
   botao.addEventListener("click", () => {
     const escolhido = codigo;
-    if (escolhido) pagina.ligar(escolhido, linha);
+    if (escolhido) pagina.ligar(escolhido, [compra.descricao, compra.vendido]);
     if (paraCarrinho) {
       pagina.adicionar({ codigo: escolhido, linha });
     } else {
@@ -216,10 +222,117 @@ $("sem-codigo").addEventListener("click", () => {
   camera?.pausar();
   escolher(null);
 });
-$("produto-novo").addEventListener("click", () => {
+
+// Um produto nunca comprado entra em um tipo, para ser comparado com o que já foi pago.
+const soSomar = () => {
   const nome = $("busca-da-escolha").value.trim() || nomeConsultado;
   pagina.adicionar({ codigo, nome });
+};
+
+function escolherTipo() {
+  $("busca-do-tipo").value = "";
+  $("tipos-nome").textContent = nomeConsultado;
+  $("so-somar").hidden = !paraCarrinho;
+  mostrarTipos();
+  abrirJanela("tipos", "Que tipo de produto é?");
+}
+
+function mostrarTipos() {
+  const digitado = $("busca-do-tipo").value.trim();
+  const todos = pagina.itens().filter(({ padronizado }) => padronizado);
+  // Sem nada digitado, os mais parecidos com o nome consultado vêm primeiro.
+  const parecidos =
+    consultado && !digitado ? sugerir(listarLinhas(todos), consultado, 10) : [];
+  const tipos = new Set([
+    ...parecidos.map(({ item }) => item),
+    ...filtrar(todos, digitado),
+  ]);
+  $("lista-de-tipos").replaceChildren(...[...tipos].slice(0, LIMITE).map(criarTipo));
+  $("sem-tipos").hidden = tipos.size > 0;
+}
+
+function criarTipo(item) {
+  const botao = document.createElement("button");
+  botao.type = "button";
+  const textos = document.createElement("span");
+  const nome = document.createElement("strong");
+  nome.textContent = item.nome;
+  const pago = document.createElement("span");
+  pago.className = "suave";
+  const [{ preco, data }] = item.compras;
+  const { base } = escolherMedidas(item.compras, item.unidade);
+  pago.textContent = `${precoPor(preco, base, item.unidade)} em ${dataCurta(data)}`;
+  textos.append(nome, pago);
+  // Sem foto: ela seria a de uma marca, e aqui se escolhe o tipo.
+  botao.append(criarIlustracao(item.categoria), textos);
+  botao.addEventListener("click", () => abrirExato(item));
+  const opcao = document.createElement("li");
+  opcao.append(botao);
+  return opcao;
+}
+
+const marcasConhecidas = () => [
+  ...new Set(pagina.itens().flatMap(({ compras }) => compras.map(({ marca }) => marca))),
+].filter(Boolean);
+
+function abrirExato(item) {
+  tipo = item;
+  $("exato-tipo").textContent = item.nome;
+  // O banco aberto pode trazer várias marcas: "Vale, Vale Alimentos".
+  $("exato-marca").value = consultado?.marca.split(",")[0].trim() ?? "";
+  $("marcas-conhecidas").replaceChildren(
+    ...marcasConhecidas().map((marca) => new Option(marca, marca)),
+  );
+  const lido =
+    consultado && (lerTamanho(consultado.tamanho) ?? lerTamanho(consultado.nome));
+  const [numero, unidade] =
+    lido?.unidade === item.unidade
+      ? separarMedida(lido.quantidade, item.unidade)
+      : ["", item.unidade];
+  $("exato-tamanho").value = numero;
+  $("exato-medida").replaceChildren(
+    ...[item.unidade, MENORES[item.unidade]]
+      .filter(Boolean)
+      .map((opcao) => new Option(opcao, opcao, false, opcao === unidade)),
+  );
+  $("exato-erro").textContent = "";
+  abrirJanela("exato", "Confira marca e tamanho");
+  const vazio = ["exato-marca", "exato-tamanho"].find((id) => !$(id).value);
+  if (vazio) $(vazio).focus();
+}
+
+$("exato").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const digitada = $("exato-marca").value.trim();
+  if (!normalizar(digitada)) {
+    // Sem ela, este se misturaria com as compras sem marca.
+    $("exato-erro").textContent = "Digite a marca.";
+    $("exato-marca").focus();
+    return;
+  }
+  const numero = lerNumero($("exato-tamanho").value);
+  const partes = $("exato-medida").value === tipo.unidade ? 1 : 1000;
+  const tamanho = Number(((numero ?? 0) / partes).toFixed(6)); // como no banco
+  if (!(tamanho > 0 && tamanho < 1_000_000)) {
+    $("exato-erro").textContent = "Digite quanto vem na embalagem.";
+    $("exato-tamanho").focus();
+    return;
+  }
+  const marca =
+    marcasConhecidas().find((m) => normalizar(m) === normalizar(digitada)) ?? digitada;
+  const escolhido = codigo;
+  pagina.ligar(escolhido, [tipo.id, marca, tamanho]);
+  if (paraCarrinho) {
+    pagina.adicionar({ codigo: escolhido });
+  } else {
+    janela.close();
+    pagina.abrir(escolhido);
+  }
 });
+$("produto-novo").addEventListener("click", () => (codigo ? escolherTipo() : soSomar()));
+$("so-somar").addEventListener("click", soSomar);
+$("trocar-tipo").addEventListener("click", escolherTipo);
+$("busca-do-tipo").addEventListener("input", mostrarTipos);
 $("fechar-leitor").addEventListener("click", () => janela.close());
 // Também dispara com a tecla Esc. A luz da câmera apaga aqui.
 janela.addEventListener("close", () => {
