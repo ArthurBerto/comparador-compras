@@ -15,7 +15,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Versão da última migração. O app a compara com a do banco para avisar quando
 # falta rodar o workflow Migrar banco.
-VERSAO_DO_BANCO = "0006"
+VERSAO_DO_BANCO = "0007"
 
 
 class Base(DeclarativeBase):
@@ -151,20 +151,36 @@ class Item(Base):
 
 
 class CodigoDeBarras(Base):
-    """Liga o código da embalagem à descrição e à unidade impressas na nota.
+    """Diz o que é o código da embalagem, de uma de duas formas.
 
-    Não aponta para o produto nem para o apelido: assim, padronizar, corrigir ou
-    desfazer uma padronização nunca perde o código.
+    - Já comprado: a descrição e a unidade impressas na nota. Não aponta para o produto
+      nem para o apelido, então mexer na padronização nunca perde o código.
+    - Nunca comprado: o produto (o tipo, como Arroz), a marca e o tamanho.
     """
 
     __tablename__ = "codigos_de_barras"
     __table_args__ = (
         CheckConstraint("codigo ~ '^([0-9]{8}|[0-9]{13})$'", name="codigo_valido"),
+        CheckConstraint(
+            "(descricao_original IS NOT NULL AND unidade IS NOT NULL"
+            " AND produto_id IS NULL AND marca IS NULL AND tamanho IS NULL)"
+            " OR (descricao_original IS NULL AND unidade IS NULL"
+            " AND produto_id IS NOT NULL AND marca IS NOT NULL"
+            " AND tamanho IS NOT NULL)",
+            name="uma_forma",
+        ),
+        CheckConstraint("tamanho > 0", name="tamanho_positivo"),
     )
 
     codigo: Mapped[str] = mapped_column(primary_key=True)
-    descricao_original: Mapped[str]
-    unidade: Mapped[str]
+    descricao_original: Mapped[str | None]
+    unidade: Mapped[str | None]
+    produto_id: Mapped[int | None] = mapped_column(
+        ForeignKey("produtos.id", ondelete="CASCADE"), index=True
+    )
+    marca: Mapped[str | None]
+    # Na unidade-base do produto: um pacote de 2 kg = 2.
+    tamanho: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
 
 
 class FotoDoProduto(Base):

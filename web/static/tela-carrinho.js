@@ -8,12 +8,13 @@ import {
   lerCarrinho,
   mudanca,
   somar,
+  tamanhoDoPreco,
   totalDaLinha,
 } from "./carrinho.js";
 import { trocarIlustracao } from "./desenhos.js";
 import { codigosDaLinha, mostrarFoto } from "./fotos.js";
 import { comVirgula } from "./itens-digitados.js";
-import { lerNumero } from "./preco.js";
+import { compararComMarca, lerNumero } from "./preco.js";
 import { abrirJanela, abrirLeitor, escolher, seguir } from "./tela-codigo.js";
 
 const CHAVE = "carrinho";
@@ -197,6 +198,14 @@ function calcular() {
           : porPeso
             ? "Tem etiqueta da balança? Também dá para usar Por unidade, com o total dela."
             : "";
+  $("adicao-outras").replaceChildren(
+    ...(linha.outras ?? []).map((outra) => {
+      const texto = document.createElement("li");
+      const tamanho = tamanhoDoPreco(linha);
+      texto.textContent = compararComMarca(outra, linha.unidade, linha.base, preco, tamanho);
+      return texto;
+    }),
+  );
   $("menos").disabled = !(quantidade > 1);
 }
 

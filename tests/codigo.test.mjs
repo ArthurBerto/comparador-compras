@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   acharLinha,
+  codigosDaCompra,
   codigosDaLigacao,
   lerCodigo,
   lerTamanho,
@@ -108,4 +109,23 @@ test("acha todos os códigos da mesma linha, e só dela", () => {
     "7890000000031",
   ]);
   assert.deepEqual(codigosDaLigacao(codigos, ["OUTRA", "UN"]), []);
+});
+
+test("um código nunca comprado aponta para tipo, marca e tamanho", () => {
+  const arroz = { id: "12", nome: "Arroz", unidade: "kg", compras: [] };
+  const ligacao = ["12", "Prato Fictício", 2];
+  const nova = acharLinha([arroz], ligacao);
+  assert.equal(nova.nome, "Arroz Prato Fictício");
+  assert.deepEqual(nova.compra, { nova: true, marca: "Prato Fictício", embalagem: 2 });
+  assert.equal(acharLinha([], ligacao), undefined); // o tipo deixou de existir
+
+  // Depois da nota, vale a compra da mesma marca e do mesmo tamanho.
+  const outra = compra("ARROZ PRATO FICT 5KG", 5, "Prato Fictício");
+  const paga = compra("ARROZ PRATO FICT 2KG", 2, "PRATO FICTICIO");
+  const comprado = { ...arroz, compras: [outra, paga] };
+  assert.equal(acharLinha([comprado], ligacao).compra, paga);
+  assert.deepEqual(codigosDaCompra({ 7890000000017: ligacao }, comprado, paga), [
+    "7890000000017",
+  ]);
+  assert.deepEqual(codigosDaCompra({ 7890000000017: ligacao }, comprado, outra), []);
 });

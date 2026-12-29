@@ -109,6 +109,7 @@
       <span id="veredito-unidade"></span>
       <span id="veredito-embalagem"></span>
       <span id="veredito-menor"></span>
+      <ul id="veredito-outras" class="comparacoes" aria-label="Comparado com as outras marcas"></ul>
     </div>
     <button id="item-ao-carrinho" type="button">{{ desenhos.icone("carrinho") }}Adicionar ao carrinho</button>
   </form>
@@ -206,6 +207,37 @@
     <ul id="outras" class="opcoes"></ul>
     <p id="ha-mais" class="suave">Há mais itens: digite para filtrar.</p>
   </div>
+  <div id="tipos" class="pilha" hidden>
+    <p id="tipos-nome"></p>
+    <p class="suave">Escolha o que você trocaria por ele na prateleira. O site compara os dois
+      por kg, L ou unidade.</p>
+    <label for="busca-do-tipo" class="so-leitor">Buscar tipo de produto</label>
+    <input id="busca-do-tipo" type="search" placeholder="Buscar arroz, leite, sabão…" autocomplete="off"
+           autocapitalize="none" spellcheck="false">
+    <ul id="lista-de-tipos" class="opcoes"></ul>
+    <p id="sem-tipos" class="suave">Nenhum tipo encontrado. Só aparecem os produtos já
+      padronizados na tela Produtos.</p>
+    <button id="so-somar" type="button" class="secundario">Nenhum destes: só somar</button>
+  </div>
+  <form id="exato" class="pilha" novalidate hidden>
+    <p>Tipo: <strong id="exato-tipo"></strong></p>
+    <div>
+      <label for="exato-marca">Marca</label>
+      <input id="exato-marca" list="marcas-conhecidas" maxlength="60" autocomplete="off"
+             enterkeyhint="done">
+      <datalist id="marcas-conhecidas"></datalist>
+    </div>
+    <div>
+      <label for="exato-tamanho">Quanto vem na embalagem</label>
+      <div class="medida">
+        <input id="exato-tamanho" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+        <select id="exato-medida" aria-label="Unidade da embalagem"></select>
+      </div>
+    </div>
+    <p id="exato-erro" class="erro" role="alert"></p>
+    <button type="submit">Salvar e comparar</button>
+    <button id="trocar-tipo" type="button" class="secundario">Escolher outro tipo</button>
+  </form>
   <form id="adicao" class="pilha" novalidate hidden>
     <div class="produto-da-adicao">
       {{ desenhos.ilustra("") }}
@@ -239,6 +271,7 @@
       </div>
     </div>
     <p id="adicao-anterior" class="suave"></p>
+    <ul id="adicao-outras" class="comparacoes suave" aria-label="Comparado com as outras marcas"></ul>
     <p id="adicao-erro" class="erro" role="alert"></p>
     <p class="total-do-item">Total <strong id="adicao-total" role="status"></strong></p>
     <button id="confirmar" type="submit"></button>

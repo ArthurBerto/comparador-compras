@@ -393,3 +393,17 @@ chave fica só no servidor. O nome do produto continua vindo do Open Food Facts,
 consultas.
 **Custo:** depende de uma conta e de um serviço comercial, que pode mudar o plano. As fotos
 ocupam espaço no banco.
+
+## 56. Código nunca comprado aponta para tipo, marca e tamanho
+
+O Produto continua sendo o tipo (Arroz), e o produto exato é a soma de tipo, marca e tamanho.
+Quem já foi comprado segue ligado à descrição da nota (decisão 46). Quem nunca foi não tem
+descrição, então o código guarda os três dados. Quando chega uma nota com a mesma marca e o mesmo
+tamanho, o site passa a usar a compra. Uma tabela só para o produto exato foi descartada: ela
+repetiria o que o apelido já tem e obrigaria a converter o histórico.
+
+A marca é obrigatória aqui; sem ela, o produto novo se misturaria com as compras sem marca. Ela
+também passa a ser reconhecida ao padronizar a próxima nota.
+**Custo:** só entram tipos que já existem em Produtos. Se o tipo for desfeito, ou mudar de medida,
+o site pergunta de novo o que é o código. Se a marca ou o tamanho da nota forem padronizados de
+outro jeito, a compra não é reconhecida até corrigir um dos dois.

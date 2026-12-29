@@ -9,6 +9,7 @@ import {
   lerCarrinho,
   mudanca,
   somar,
+  tamanhoDoPreco,
   totalDaLinha,
 } from "../web/static/carrinho.js";
 
@@ -103,4 +104,20 @@ test("um carrinho guardado com defeito não trava a página", () => {
   }
   const certo = { inicio: 5, linhas: [linha(1, 5)] };
   assert.deepEqual(lerCarrinho(JSON.stringify(certo)), certo);
+});
+
+test("o que nunca foi comprado entra sem preço, com as outras marcas para comparar", () => {
+  const item = { ...arroz, id: "12", compras: [{ ...compra, preco: 5, marca: "Vale" }] };
+  const nova = { nova: true, marca: "Serra", embalagem: 2 };
+  const linhaNova = criarLinha({ item, compra: nova, nome: "Arroz Serra" });
+  assert.equal(linhaNova.preco, null);
+  assert.equal(linhaNova.anterior, null);
+  assert.equal(linhaNova.detalhe, "2 kg");
+  assert.deepEqual(linhaNova.ligacao, ["12", "Serra", 2]);
+  assert.deepEqual(linhaNova.outras, [
+    { marca: "Vale", preco: 5, embalagem: 5, data: "2026-01-01" },
+  ]);
+  assert.equal(tamanhoDoPreco(linhaNova), 2);
+  assert.equal(tamanhoDoPreco({ ...linhaNova, porPeso: true }), 1);
+  assert.equal(tamanhoDoPreco(linha(1, 5)), null); // carrinho de uma versão antiga
 });

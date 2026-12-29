@@ -19,7 +19,7 @@ import {
   mostrarFoto,
   usarLigacoes,
 } from "./fotos.js";
-import { escolherMedidas, mesmoTamanho, precoPor } from "./preco.js";
+import { escolherMedidas, mesmoTamanho, outrasMarcas, precoPor } from "./preco.js";
 import {
   adicionarAoCarrinho,
   apagarCarrinho,
@@ -40,7 +40,7 @@ let rolagem = 0; // posição da lista, para retomá-la ao voltar
 let veioDaLista = false;
 let entrouNoCarrinho = false; // por um toque aqui, então dá para voltar
 let categoria = null; // null mostra todas
-let codigos = {}; // código de barras: [descrição, unidade] da nota
+let codigos = {}; // código de barras: a ligação, como em acharLinha()
 let lido = null; // código que abriu o item na tela
 
 const CARRINHO = "#carrinho";
@@ -55,7 +55,7 @@ function criarCartao(item) {
   const { data, loja, preco, pago, embalagem } = item.compras[0];
   escrever("nome", item.nome);
   trocarIlustracao(cartao.querySelector(".ilustra"), item.categoria);
-  mostrarFoto(cartao.querySelector(".ilustra"), codigosDaCompra(item.compras[0]));
+  mostrarFoto(cartao.querySelector(".ilustra"), codigosDaCompra(item, item.compras[0]));
   cartao.querySelector(".nome").href = endereco(item);
   if (item.padronizado) escrever("descricao", item.descricoes[0]);
   escrever("compra", `${dataCurta(data)} · ${loja}`);
@@ -249,8 +249,7 @@ function abrirPeloCodigo(codigo) {
 }
 
 // Vale na hora neste aparelho. O envio ao site vem depois e pode esperar o sinal.
-async function ligarCodigo(codigo, { compra }) {
-  const ligacao = [compra.descricao, compra.vendido];
+async function ligarCodigo(codigo, ligacao) {
   codigos[codigo] = ligacao;
   mostrar(); // a foto já pode aparecer na lista
   guardarPendente(codigo, ligacao);
@@ -284,7 +283,9 @@ $("item-ao-carrinho").addEventListener("click", () => {
   if (outroTamanho && !linha.porPeso) {
     // Outra embalagem: o último preço não serve de sugestão.
     const detalhe = medida(outroTamanho, item.unidade);
-    Object.assign(linha, { detalhe, ligacao: null, anterior: null, preco: null });
+    const outras = outrasMarcas(item.compras, { nova: true });
+    const vazios = { ligacao: null, anterior: null, preco: null };
+    Object.assign(linha, { detalhe, tamanho: outroTamanho, outras, ...vazios });
   }
   adicionarAoCarrinho({ ...linha, digitado: preco });
 });

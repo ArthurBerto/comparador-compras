@@ -37,6 +37,7 @@ Melhorias:
 19. Carrinho com o total durante a compra
 20. Visual mais discreto
 21. Fotos dos produtos
+22. Comparação entre marcas antes da primeira compra
 
 ## Tecnologias
 
@@ -154,6 +155,10 @@ Na tela **Buscar**, toque no botão ao lado do campo e aponte a câmera para o c
   Confirme com um toque ou escolha na lista.
 - **Próximas vezes:** o item abre direto, com o que você pagou por aquela embalagem.
   Funciona sem internet.
+- **Nunca comprou?** Toque em **É novo: nunca comprei**, escolha o tipo (como Arroz) e confira
+  a marca e o tamanho. Digite o preço da prateleira: o site compara, por kg, L ou un, com a
+  última compra de cada marca. Só aparecem os tipos já padronizados em **Produtos**. Depois da
+  nota, com a mesma marca e o mesmo tamanho, o código passa a mostrar o que você pagou.
 - **Ligou errado?** Toque em **Não é este produto?** e escolha outro.
 - Sem câmera, digite os números do código.
 
@@ -188,7 +193,8 @@ Na tela **Buscar**, toque na barra **Carrinho** e em **Ler código**. A cada pro
 - **Sem código, ou por peso:** toque em **Sem código** e escolha o item. Para o que é
   vendido por kg, digite o peso, como `0,850`. Se já houver etiqueta da balança, também dá
   para usar **Por unidade**, com o total dela.
-- **Nunca comprou?** Toque em **É novo: nunca comprei** e digite o preço.
+- **Nunca comprou?** Toque em **É novo: nunca comprei** e escolha o tipo, para comparar com as
+  outras marcas, ou **Nenhum destes: só somar**. Depois, digite o preço.
 - **Mudar ou remover:** toque no nome do item no carrinho.
 
 O carrinho funciona sem internet e fica guardado só neste aparelho, mesmo se o site for
