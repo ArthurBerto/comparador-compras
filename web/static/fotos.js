@@ -6,6 +6,7 @@ const CAIXA = "fotos";
 // O Open Food Facts aceita 15 consultas por minuto. Sobra espaço para as leituras.
 const INTERVALO = 6_000;
 const ESPERA = 20_000;
+const FALHAS_SEGUIDAS = 3; // sem sinal, não adianta insistir
 const VALIDADE = 30 * 24 * 60 * 60 * 1000; // depois disso, procura de novo
 
 const guardadas = new Map(); // código: { tem, em }
@@ -102,10 +103,17 @@ export async function baixarFotos() {
   if (baixando) return;
   baixando = true;
   await pronta;
-  for (;;) {
-    const falta = Object.keys(ligacoes).find(vencida);
-    // Uma falha encerra: a próxima atualização dos preços tenta de novo.
-    if (!falta || !(await baixar(falta))) break;
+  const falharam = new Set(); // ficam para a próxima atualização dos preços
+  let seguidas = 0;
+  while (seguidas < FALHAS_SEGUIDAS) {
+    const falta = Object.keys(ligacoes).find((c) => vencida(c) && !falharam.has(c));
+    if (!falta) break;
+    if (await baixar(falta)) {
+      seguidas = 0;
+    } else {
+      falharam.add(falta);
+      seguidas += 1;
+    }
     await new Promise((seguir) => setTimeout(seguir, INTERVALO));
   }
   baixando = false;

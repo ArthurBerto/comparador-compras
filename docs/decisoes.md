@@ -373,5 +373,6 @@ O servidor busca a foto e a entrega ao aparelho, que a guarda. Assim, a regra de
 continua aceitando só conteúdo do próprio site, o aparelho não fala com outro serviço e não é
 preciso migrar o banco. As que faltam são baixadas uma a cada 6 segundos, para respeitar o limite
 de consultas; a do produto que acabou de ser lido não espera a fila. Quem não tem foto é
-procurado de novo depois de 30 dias.
+procurado de novo depois de 30 dias. O serviço às vezes não responde: a foto que falha é
+pulada e tentada na próxima atualização dos preços.
 **Custo:** cada aparelho baixa as suas, e com muitos códigos a primeira vez leva alguns minutos.
