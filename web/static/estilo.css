@@ -229,12 +229,10 @@ img.ilustra.foto {
   object-fit: contain;
 }
 
-.ilustra:has(+ .foto),
-:not(:has(> .foto)) > div > .credito-da-foto {
+.ilustra:has(+ .foto) {
   display: none;
 }
 
-.credito-da-foto,
 .credito-das-fotos {
   font-size: 0.75rem;
 }

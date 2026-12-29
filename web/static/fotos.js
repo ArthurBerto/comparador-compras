@@ -2,11 +2,10 @@
 // aparecer sem internet. Quem não tem foto continua com o desenho da categoria.
 import { codigosDaLigacao } from "./codigo.js";
 
-const CAIXA = "fotos";
-// O Open Food Facts aceita 15 consultas por minuto. Sobra espaço para as leituras.
-const INTERVALO = 6_000;
+const CAIXA = "fotos-si5";
+const INTERVALO = 2_000;
 const ESPERA = 20_000;
-const FALHAS_SEGUIDAS = 3; // sem sinal, não adianta insistir
+const FALHAS_SEGUIDAS = 3; // sem sinal ou sem consultas no dia, não adianta insistir
 const VALIDADE = 30 * 24 * 60 * 60 * 1000; // depois disso, procura de novo
 
 const guardadas = new Map(); // código: { tem, em }
@@ -46,7 +45,7 @@ async function baixar(codigo) {
     const em = Date.now();
     const { status, ok: tem } = resposta;
     const headers = { "salva-em": String(em) };
-    if (tem) headers["Content-Type"] = "image/jpeg";
+    if (tem) headers["Content-Type"] = "image/webp";
     const foto = tem ? await resposta.blob() : null;
     await caixa.put(endereco(codigo), new Response(foto, { status, headers }));
     guardadas.set(codigo, { tem, em });
@@ -63,8 +62,6 @@ function desenhar(svg) {
   if (atual && atual.dataset.codigo === codigo) return;
   if (atual) atual.remove();
   if (!codigo) return;
-  const credito = svg.parentElement.querySelector(".credito-da-foto a");
-  if (credito) credito.href = `https://br.openfoodfacts.org/product/${codigo}`;
   const foto = new Image();
   foto.className = "ilustra foto";
   foto.alt = ""; // o nome do produto está ao lado

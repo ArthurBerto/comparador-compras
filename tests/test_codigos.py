@@ -35,12 +35,9 @@ def responder(monkeypatch):
     def preparar(resposta):
         def abrir(pedido, timeout):
             pedidos.append(pedido)
-            atual = resposta
-            if isinstance(resposta, dict):  # uma para a consulta e outra para a foto
-                atual = resposta["foto" if ".jpg" in pedido.full_url else "produto"]
-            if isinstance(atual, Exception):
-                raise atual
-            return io.BytesIO(atual)
+            if isinstance(resposta, Exception):
+                raise resposta
+            return io.BytesIO(resposta)
 
         monkeypatch.setattr(codigos, "urlopen", abrir)
         return pedidos
@@ -136,7 +133,6 @@ def test_consulta_o_nome_sem_enviar_nada_pessoal(cliente, responder):
             "nome": "Arroz Fictício",
             "marca": "Marca Inventada",
             "tamanho": "5 kg",
-            "foto": False,
         }
     }
     [pedido] = pedidos
@@ -192,75 +188,6 @@ def test_visitante_nao_usa_os_codigos(visitante):
         visitante.post("/codigos", data=ARROZ),
     ):
         assert resposta.headers["location"] == "/entrar"
-
-
-FOTO = "https://images.openfoodfacts.org/images/products/789/000/000/0017/"
-JPEG = b"\xff\xd8\xff foto inventada"
-
-
-def com_foto(**campos) -> bytes:
-    return json.dumps({"product": {"product_name": "Arroz"} | campos}).encode()
-
-
-def test_mostra_a_foto_em_portugues_com_uma_consulta_so(cliente, responder):
-    produto = com_foto(
-        selected_images={"front": {"small": {"pt": FOTO + "front_pt.3.200.jpg"}}},
-        image_front_small_url=FOTO + "front_en.1.200.jpg",
-    )
-    pedidos = responder({"produto": produto, "foto": JPEG})
-    assert cliente.get(f"/codigos/{CODIGO}").json()["produto"]["foto"] is True
-    resposta = cliente.get(f"/fotos/{CODIGO}")
-    assert (resposta.status_code, resposta.content) == (200, JPEG)
-    assert resposta.headers["content-type"] == "image/jpeg"
-    assert [p.full_url for p in pedidos[1:]] == [FOTO + "front_pt.3.200.jpg"]
-    assert pedidos[1].header_items() == [("User-agent", "ComparadorDeCompras/1.0")]
-
-
-def test_sem_foto_em_portugues_usa_a_principal(responder):
-    endereco = FOTO + "front_en.1.200.jpg"
-    produto = com_foto(selected_images=[], image_front_small_url=endereco)
-    responder({"produto": produto, "foto": JPEG})
-    assert codigos.consultar(CODIGO).foto == endereco
-    assert codigos.baixar_foto(CODIGO) == JPEG
-
-
-@pytest.mark.parametrize(
-    "endereco",
-    [
-        None,
-        7,
-        "http://images.openfoodfacts.org/images/a.jpg",
-        "https://outro.example/images/a.jpg",
-        "https://images.openfoodfacts.org.outro.example/a.jpg",
-        "https://images.openfoodfacts.org@outro.example/a.jpg",
-    ],
-)
-def test_so_baixa_fotos_do_open_food_facts(cliente, responder, endereco):
-    pedidos = responder(com_foto(image_front_small_url=endereco))
-    assert cliente.get(f"/fotos/{CODIGO}").status_code == 404
-    assert len(pedidos) == 1
-
-
-@pytest.mark.parametrize(
-    ("foto", "status"),
-    [
-        (b"<html>", 404),
-        (JPEG + b"0" * codigos.MAIOR_FOTO, 404),
-        (HTTPError("", 404, "", Message(), None), 404),
-        (HTTPError("", 429, "", Message(), None), 502),
-        (TimeoutError(), 502),
-    ],
-)
-def test_foto_que_nao_serve(cliente, responder, foto, status):
-    produto = com_foto(image_front_small_url=FOTO + "front_pt.3.200.jpg")
-    responder({"produto": produto, "foto": foto})
-    assert cliente.get(f"/fotos/{CODIGO}").status_code == status
-
-
-def test_foto_de_codigo_invalido_nao_gera_consulta(cliente, responder):
-    pedidos = responder(b"{}")
-    assert cliente.get("/fotos/123").status_code == 422
-    assert pedidos == []
 
 
 def test_leitor_fica_guardado_no_aparelho(cliente):

@@ -9,10 +9,10 @@ from fastapi.responses import JSONResponse, Response
 from comparador.codigos import (
     CodigoInvalido,
     ConsultaIndisponivel,
-    baixar_foto,
     consultar,
     ligar_codigo,
 )
+from comparador.fotos import buscar_foto, guardar_foto, ler_foto
 from web.comum import abrir_sessao
 
 router = APIRouter()
@@ -28,24 +28,27 @@ def consultar_codigo(codigo: str):
         return JSONResponse(
             {"erro": "O Open Food Facts não respondeu."}, status_code=502
         )
-    # A página pede a foto por /fotos, e não no endereço de fora.
-    return {
-        "produto": asdict(produto) | {"foto": bool(produto.foto)} if produto else None
-    }
+    return {"produto": asdict(produto) if produto else None}
 
 
 @router.get("/fotos/{codigo}")
 def mostrar_foto(codigo: str):
     """A foto passa por aqui: o aparelho não fala com outro site."""
     try:
-        foto = baixar_foto(codigo)
+        with abrir_sessao() as sessao:
+            salva = ler_foto(sessao, codigo)
+            foto = salva.imagem if salva else None
+        if salva is None:  # sem prender o banco enquanto o SI5 responde
+            foto = buscar_foto(codigo)
+            with abrir_sessao() as sessao:
+                guardar_foto(sessao, codigo, foto)
     except CodigoInvalido:
         return Response(status_code=422)
-    except ConsultaIndisponivel:
+    except ConsultaIndisponivel:  # também sem chave ou sem consultas no dia
         return Response(status_code=502)
     if foto is None:
         return Response(status_code=404)
-    return Response(foto, media_type="image/jpeg")
+    return Response(foto, media_type="image/webp")
 
 
 @router.post("/codigos")

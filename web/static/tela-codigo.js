@@ -121,6 +121,7 @@ export async function escolher(novo, { carrinho = paraCarrinho } = {}) {
   mostrarLinhas();
   abrirJanela("escolha", novo ? "Qual é este produto?" : "Adicionar sem código");
   if (!novo) return;
+  baixarFoto(novo); // aparece quando chegar
 
   let achadas = [];
   let nome = "Produto não encontrado no banco aberto. Escolha na lista.";
@@ -134,7 +135,6 @@ export async function escolher(novo, { carrinho = paraCarrinho } = {}) {
     if (produto) {
       const partes = [produto.nome, produto.marca, produto.tamanho].filter(Boolean);
       nome = partes.join(" · ") || "Produto sem nome no banco aberto.";
-      if (produto.foto) baixarFoto(novo); // aparece quando chegar
       if (codigo === novo) nomeConsultado = partes.join(" ");
       achadas = sugerir(listarLinhas(pagina.itens()), produto);
       fonte = true;

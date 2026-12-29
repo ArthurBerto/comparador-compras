@@ -359,6 +359,8 @@ do iPhone aproxima a tela, e botões têm 44 px de altura ou mais, para acertar 
 
 ## 53. Fotos do Open Food Facts, só da embalagem exata
 
+**Trocado pela decisão 55.** Continua valendo só mostrar a embalagem exata.
+
 As fotos vêm do mesmo banco aberto que já dá o nome, pelo código de barras. O site mostra só a
 foto da embalagem comprada: a de outra marca ou tamanho confundiria na prateleira. Procurar foto
 pelo nome foi descartado pelo mesmo motivo. A licença, CC BY-SA 3.0, pede crédito: ele fica no
@@ -369,6 +371,8 @@ e a foto pode ser de uma embalagem antiga.
 
 ## 54. Fotos guardadas no aparelho, sem banco
 
+**Trocado pela decisão 55.** A cópia no aparelho continua.
+
 O servidor busca a foto e a entrega ao aparelho, que a guarda. Assim, a regra de segurança
 continua aceitando só conteúdo do próprio site, o aparelho não fala com outro serviço e não é
 preciso migrar o banco. As que faltam são baixadas uma a cada 6 segundos, para respeitar o limite
@@ -376,3 +380,16 @@ de consultas; a do produto que acabou de ser lido não espera a fila. Quem não 
 procurado de novo depois de 30 dias. O serviço às vezes não responde: a foto que falha é
 pulada e tentada na próxima atualização dos preços.
 **Custo:** cada aparelho baixa as suas, e com muitos códigos a primeira vez leva alguns minutos.
+
+## 55. Fotos do SI5 Global, guardadas no banco
+
+As fotos do Open Food Facts são tiradas por voluntários e ficaram amadoras. O SI5 Global é um
+catálogo brasileiro que busca pelo código de barras. A
+[licença](https://global.si5.com.br/licenca/catalogo/1.0) permite guardar e exibir os dados, mas
+não garante os direitos de terceiros sobre as imagens, e proíbe montar um catálogo concorrente.
+O plano grátis dá 30 consultas por dia; por isso a foto fica no banco, e cada código gasta uma
+consulta só, em qualquer aparelho. Quem não tem foto é procurado de novo depois de 30 dias. A
+chave fica só no servidor. O nome do produto continua vindo do Open Food Facts, sem gastar
+consultas.
+**Custo:** depende de uma conta e de um serviço comercial, que pode mudar o plano. As fotos
+ocupam espaço no banco.
