@@ -159,13 +159,20 @@ Na tela **Buscar**, toque no botão ao lado do campo e aponte a câmera para o c
 
 ### Fotos dos produtos
 
-Um código ligado traz também a foto da embalagem, se ela existir no Open Food Facts. Ela
-aparece na busca, no item, na leitura do código e no carrinho. Sem foto, fica o desenho da
-categoria.
+Um código ligado traz também a foto da embalagem, se ela existir no
+[SI5 Global](https://global.si5.com.br). Ela aparece na busca, no item, na leitura do código
+e no carrinho. Sem foto, fica o desenho da categoria.
 
-As fotos novas chegam aos poucos, uma a cada 6 segundos, com o site aberto na busca. Depois
-funcionam sem internet. **Sair deste aparelho** também as apaga. São de voluntários, sob a
-licença [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.pt-br).
+O plano grátis permite 30 consultas por dia. Cada produto gasta uma só: a foto fica no banco
+do site e vale para todos os aparelhos. Com muitos códigos novos, o resto chega nos dias
+seguintes, com o site aberto na busca. Depois, as fotos funcionam sem internet. **Sair deste
+aparelho** apaga só a cópia dele.
+
+Para ligar as fotos:
+
+1. Crie a conta e a chave em [global.si5.com.br/conta](https://global.si5.com.br/conta).
+2. No Vercel, em *Settings > Environment Variables*, crie `CHAVE_DO_SI5` com a chave.
+3. Rode **Actions > Migrar banco** no GitHub e publique o site de novo no Vercel.
 
 Itens pesados na loja, como carnes e frutas, continuam na busca: a etiqueta muda a cada
 pesagem. O iPhone pode pedir a permissão da câmera mais de uma vez.

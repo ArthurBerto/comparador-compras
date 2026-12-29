@@ -1,10 +1,11 @@
 """Tabelas do banco. Toda mudança aqui exige uma migração em migrations/."""
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     CheckConstraint,
+    DateTime,
     ForeignKey,
     MetaData,
     Numeric,
@@ -14,7 +15,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Versão da última migração. O app a compara com a do banco para avisar quando
 # falta rodar o workflow Migrar banco.
-VERSAO_DO_BANCO = "0005"
+VERSAO_DO_BANCO = "0006"
 
 
 class Base(DeclarativeBase):
@@ -164,3 +165,16 @@ class CodigoDeBarras(Base):
     codigo: Mapped[str] = mapped_column(primary_key=True)
     descricao_original: Mapped[str]
     unidade: Mapped[str]
+
+
+class FotoDoProduto(Base):
+    """A foto da embalagem. Fica no banco para cada código gastar uma consulta só."""
+
+    __tablename__ = "fotos_dos_produtos"
+    __table_args__ = (
+        CheckConstraint("codigo ~ '^([0-9]{8}|[0-9]{13})$'", name="codigo_valido"),
+    )
+
+    codigo: Mapped[str] = mapped_column(primary_key=True)
+    imagem: Mapped[bytes | None]  # WebP; vazio quando o catálogo não tem a foto
+    buscada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -202,7 +202,7 @@ def test_migracao_0004_nao_apaga_notas_digitadas_ao_voltar(
     assert sessao.scalar(select(func.count(Nota.id))) == 1
 
 
-@pytest.mark.parametrize("versao", ["base", "0001", "0002", "0003", "0004"])
+@pytest.mark.parametrize("versao", ["base", "0001", "0002", "0003", "0004", "0005"])
 def test_avisa_quando_falta_migracao(engine, alembic_config, versao):
     assert conferir_banco(engine) == 0
     command.downgrade(alembic_config, versao)

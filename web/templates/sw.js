@@ -7,7 +7,7 @@ const ARQUIVOS = {{ arquivos | tojson }};
 const CAIXA_DO_LEITOR = "leitor-{{ leitor }}";
 const LEITOR = {{ arquivos_do_leitor | tojson }};
 // Quem baixa e guarda as fotos é a página, em fotos.js.
-const CAIXA_DAS_FOTOS = "fotos";
+const CAIXA_DAS_FOTOS = "fotos-si5";
 
 async function guardar(endereco) {
   const resposta = await fetch(endereco, { cache: "reload" });
@@ -35,6 +35,7 @@ async function daFoto(request) {
 async function apagarVersoesAntigas() {
   for (const nome of await caches.keys()) {
     const antiga =
+      nome === "fotos" || // as do Open Food Facts, usadas até dezembro de 2026
       (nome.startsWith("site-") && nome !== CAIXA) ||
       (nome.startsWith("leitor-") && nome !== CAIXA_DO_LEITOR);
     if (antiga) await caches.delete(nome);
