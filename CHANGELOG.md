@@ -6,6 +6,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- **Marcas e tamanhos** na tela do item: cada um com foto, último preço e preço por kg, L ou un,
+  do mais barato ao mais caro. O preço de hoje também se compara com outros tamanhos da mesma
+  marca.
 - **Comparação com outras marcas** ao ler um código nunca comprado: escolha o tipo, confira
   marca e tamanho e veja o preço da prateleira contra a última compra de cada marca, no item e
   no carrinho. **Exige rodar o workflow Migrar banco.**

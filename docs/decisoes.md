@@ -407,3 +407,13 @@ também passa a ser reconhecida ao padronizar a próxima nota.
 **Custo:** só entram tipos que já existem em Produtos. Se o tipo for desfeito, ou mudar de medida,
 o site pergunta de novo o que é o código. Se a marca ou o tamanho da nota forem padronizados de
 outro jeito, a compra não é reconhecida até corrigir um dos dois.
+
+## 57. Lista por marca e tamanho no lugar dos botões de marca
+
+Um botão por marca misturava o pacote de 1 kg com o de 5 kg e não tinha lugar para a foto. A lista
+usa o produto exato da decisão 56, marca com tamanho, e a ordem é pelo preço comparável da última
+compra. Ela é montada com as compras que o aparelho já tem, sem migração.
+Ela ocupa mais altura; por isso só os três mais baratos, e o do código lido, ficam à vista. Ao ler
+um código, o preço de hoje vem antes da lista.
+**Custo:** o preço de uma compra antiga pode aparecer como o mais barato; a data ao lado mostra
+isso.

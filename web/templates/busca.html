@@ -63,9 +63,11 @@
     <button id="lida-trocar" type="button" class="link">Não é este produto?</button>
   </div>
 
-  <div id="por-marca" hidden>
-    <div id="marcas" class="filtros" role="group" aria-label="Filtrar por marca"></div>
-  </div>
+  <section id="por-exato" class="pilha" aria-labelledby="titulo-exatos" hidden>
+    <h3 id="titulo-exatos">Marcas e tamanhos</h3>
+    <ul id="exatos" class="opcoes exatos"></ul>
+    <button id="todos-os-exatos" type="button" class="secundario"></button>
+  </section>
 
   <ul class="numeros dois">
     <li class="cartao numero">
@@ -109,7 +111,7 @@
       <span id="veredito-unidade"></span>
       <span id="veredito-embalagem"></span>
       <span id="veredito-menor"></span>
-      <ul id="veredito-outras" class="comparacoes" aria-label="Comparado com as outras marcas"></ul>
+      <ul id="veredito-outras" class="comparacoes" aria-label="Comparado com outras marcas e tamanhos"></ul>
     </div>
     <button id="item-ao-carrinho" type="button">{{ desenhos.icone("carrinho") }}Adicionar ao carrinho</button>
   </form>
@@ -271,7 +273,7 @@
       </div>
     </div>
     <p id="adicao-anterior" class="suave"></p>
-    <ul id="adicao-outras" class="comparacoes suave" aria-label="Comparado com as outras marcas"></ul>
+    <ul id="adicao-outras" class="comparacoes suave" aria-label="Comparado com outras marcas e tamanhos"></ul>
     <p id="adicao-erro" class="erro" role="alert"></p>
     <p class="total-do-item">Total <strong id="adicao-total" role="status"></strong></p>
     <button id="confirmar" type="submit"></button>

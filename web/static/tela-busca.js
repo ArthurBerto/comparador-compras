@@ -19,7 +19,7 @@ import {
   mostrarFoto,
   usarLigacoes,
 } from "./fotos.js";
-import { escolherMedidas, mesmoTamanho, outrasMarcas, precoPor } from "./preco.js";
+import { escolherMedidas, mesmoTamanho, outrosExatos, precoPor } from "./preco.js";
 import {
   adicionarAoCarrinho,
   apagarCarrinho,
@@ -283,7 +283,7 @@ $("item-ao-carrinho").addEventListener("click", () => {
   if (outroTamanho && !linha.porPeso) {
     // Outra embalagem: o último preço não serve de sugestão.
     const detalhe = medida(outroTamanho, item.unidade);
-    const outras = outrasMarcas(item.compras, { nova: true });
+    const outras = outrosExatos(item.compras);
     const vazios = { ligacao: null, anterior: null, preco: null };
     Object.assign(linha, { detalhe, tamanho: outroTamanho, outras, ...vazios });
   }

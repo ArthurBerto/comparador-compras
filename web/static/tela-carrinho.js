@@ -14,7 +14,7 @@ import {
 import { trocarIlustracao } from "./desenhos.js";
 import { codigosDaLinha, mostrarFoto } from "./fotos.js";
 import { comVirgula } from "./itens-digitados.js";
-import { compararComMarca, lerNumero } from "./preco.js";
+import { compararComExato, lerNumero } from "./preco.js";
 import { abrirJanela, abrirLeitor, escolher, seguir } from "./tela-codigo.js";
 
 const CHAVE = "carrinho";
@@ -202,7 +202,7 @@ function calcular() {
     ...(linha.outras ?? []).map((outra) => {
       const texto = document.createElement("li");
       const tamanho = tamanhoDoPreco(linha);
-      texto.textContent = compararComMarca(outra, linha.unidade, linha.base, preco, tamanho);
+      texto.textContent = compararComExato(outra, linha.unidade, linha.base, preco, tamanho);
       return texto;
     }),
   );

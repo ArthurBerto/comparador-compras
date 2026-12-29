@@ -3,13 +3,13 @@ import test from "node:test";
 
 import {
   comparar,
-  compararComMarca,
+  compararComExato,
   escolherMedidas,
   lerNumero,
   menorCompra,
-  outrasMarcas,
+  outrosExatos,
   pontos,
-  porMarca,
+  porExato,
   precoPor,
 } from "../web/static/preco.js";
 
@@ -74,17 +74,18 @@ test("o gráfico aceita compras com o mesmo preço ou no mesmo dia", () => {
   ]);
 });
 
-test("mostra a última compra de cada marca, da mais barata à mais cara", () => {
+test("junta por marca e tamanho, do mais barato ao mais caro", () => {
   const compras = [
-    { marca: "B", preco: 6 },
-    { marca: null, preco: 7 },
-    { marca: "A", preco: 5 },
-    { marca: "B", preco: 4 },
-    { preco: 1 }, // cópia guardada antes de existir marca
+    { marca: "B", embalagem: 2, preco: 6 },
+    { marca: null, embalagem: 2, preco: 7 },
+    { marca: "A", embalagem: 2, preco: 5 },
+    { marca: "B", embalagem: 2, preco: 4 },
+    { marca: "B", embalagem: 5, preco: 3 },
+    { embalagem: 2, preco: 1 }, // cópia guardada antes de existir marca
   ];
   assert.deepEqual(
-    porMarca(compras).map(({ marca, ultima }) => [marca, ultima.preco]),
-    [["A", 5], ["B", 6], ["", 7]],
+    porExato(compras).map((e) => [e.marca, e.ultima.embalagem, e.ultima.preco, e.compras.length]),
+    [["B", 5, 3, 1], ["A", 2, 5, 1], ["B", 2, 6, 2], ["", 2, 7, 2]],
   );
 });
 
@@ -105,19 +106,19 @@ test("escreve o preço com a quantidade", () => {
   assert.equal(texto(8.8, 0.6, "L"), "R$ 5,28 por 600 ml");
 });
 
-test("compara o preço da prateleira com as outras marcas", () => {
+test("compara o preço da prateleira com outras marcas e tamanhos", () => {
   const pagas = [
     { marca: "Serra", preco: 8, embalagem: 2, data: "2026-12-28" },
     { marca: "Vale", preco: 7, embalagem: 5, data: "2026-11-28" },
   ];
-  const marcas = (naMao) => outrasMarcas(pagas, naMao).map(({ marca }) => marca);
-  assert.deepEqual(marcas({ marca: "SERRA" }), ["Vale"]);
-  // Outro tamanho, nunca comprado, também se compara com a própria marca.
-  assert.deepEqual(marcas({ marca: "Serra", nova: true }), ["Vale", "Serra"]);
+  const marcas = (naMao) => outrosExatos(pagas, naMao).map(({ marca }) => marca);
+  assert.deepEqual(marcas({ marca: "SERRA", embalagem: 2 }), ["Vale"]);
+  // Outro tamanho também se compara com a própria marca.
+  assert.deepEqual(marcas({ marca: "Serra", embalagem: 1 }), ["Vale", "Serra"]);
 
-  const [vale] = outrasMarcas(pagas, { marca: "Serra" });
+  const [vale] = outrosExatos(pagas, { marca: "Serra", embalagem: 2 });
   const escrever = (...hoje) =>
-    compararComMarca(vale, "kg", 1, ...hoje).replaceAll("\u00a0", " ");
+    compararComExato(vale, "kg", 1, ...hoje).replaceAll("\u00a0", " ");
   assert.equal(escrever(null, 2), "Vale 5 kg: R$ 7,00/kg em 28/11/2026");
   assert.match(escrever(16, 2), /^▲ 14,3% mais caro que Vale 5 kg: R\$ 7,00\/kg/);
   assert.match(escrever(12.6, 2), /^▼ 10% mais barato que Vale 5 kg/);

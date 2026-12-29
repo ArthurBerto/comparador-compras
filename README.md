@@ -38,6 +38,7 @@ Melhorias:
 20. Visual mais discreto
 21. Fotos dos produtos
 22. Comparação entre marcas antes da primeira compra
+23. Lista de marcas e tamanhos na tela do item
 
 ## Tecnologias
 
@@ -126,7 +127,8 @@ salvos, então dá para fazer aos poucos.
 
 - **Produto:** use o mesmo nome para tudo que você quer comparar entre si, sem a marca.
 - **Marca:** opcional. Depois da primeira vez, o site a reconhece nas próximas descrições.
-  Com duas marcas ou mais, a tela do item mostra o último preço de cada uma.
+  Com duas marcas ou tamanhos, a tela do item lista cada um, com foto, último preço e preço
+  por kg, L ou un, do mais barato ao mais caro. Toque em um para ver só o histórico dele.
 - **Contém** e **Medida:** quanto há em cada unidade vendida. Um pacote de 5 kg contém
   5 kg; uma garrafa de 900 ml contém 0,9 L.
 
@@ -157,7 +159,7 @@ Na tela **Buscar**, toque no botão ao lado do campo e aponte a câmera para o c
   Funciona sem internet.
 - **Nunca comprou?** Toque em **É novo: nunca comprei**, escolha o tipo (como Arroz) e confira
   a marca e o tamanho. Digite o preço da prateleira: o site compara, por kg, L ou un, com a
-  última compra de cada marca. Só aparecem os tipos já padronizados em **Produtos**. Depois da
+  última compra de cada marca e tamanho. Só aparecem os tipos já padronizados em **Produtos**. Depois da
   nota, com a mesma marca e o mesmo tamanho, o código passa a mostrar o que você pagou.
 - **Ligou errado?** Toque em **Não é este produto?** e escolha outro.
 - Sem câmera, digite os números do código.

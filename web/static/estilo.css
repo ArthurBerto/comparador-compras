@@ -1204,8 +1204,44 @@ footer {
   }
 }
 
-#marcas strong:empty {
+/* Com um código lido, o preço de hoje vem antes da lista: é o que se digita no mercado. */
+#lida:not([hidden]) ~ #por-exato {
+  order: 1;
+}
+
+#lida:not([hidden]) ~ #por-exato ~ .cartao:last-child {
+  order: 2;
+}
+
+.exatos button {
+  width: 100%;
+}
+
+.exatos button > .ilustra {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+
+.exatos button > span:last-child {
+  flex: none;
+  justify-items: end;
+  margin-left: auto;
+}
+
+.exatos [aria-pressed="true"] {
+  border-color: var(--destaque);
+  box-shadow: inset 0 0 0 1px var(--destaque);
+}
+
+.exatos span:empty {
   display: none;
+}
+
+.mais-barato {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--barato);
 }
 
 #hoje label {

@@ -53,35 +53,38 @@ export function comparar(precoHoje, tamanho, ultimo, menor) {
 export const menorCompra = (compras) =>
   compras.reduce((menor, compra) => (compra.preco < menor.preco ? compra : menor));
 
-// Última compra de cada marca, da mais barata à mais cara por kg, L ou un.
-export function porMarca(compras) {
-  const ultimas = new Map();
+// As compras de cada produto exato, que é a marca com o tamanho, do mais barato ao mais caro
+// por kg, L ou un na última compra.
+export function porExato(compras) {
+  const exatos = new Map();
   for (const compra of compras) {
     const marca = compra.marca ?? "";
-    if (!ultimas.has(marca)) ultimas.set(marca, compra);
+    const chave = `${normalizar(marca)}|${compra.embalagem}`;
+    if (!exatos.has(chave)) exatos.set(chave, { marca, ultima: compra, compras: [] });
+    exatos.get(chave).compras.push(compra);
   }
-  return [...ultimas]
-    .map(([marca, ultima]) => ({ marca, ultima }))
-    .sort((a, b) => a.ultima.preco - b.ultima.preco);
+  return [...exatos.values()].sort((a, b) => a.ultima.preco - b.ultima.preco);
 }
 
-// A última compra de cada marca, para comparar com a que está na mão. Quem já foi comprado
-// se compara com a própria marca à parte; quem é novo, com todas.
-export function outrasMarcas(compras, { marca, nova } = {}) {
+// A última compra de cada marca e tamanho, menos o que está na mão: ele se compara à parte.
+export function outrosExatos(compras, { marca, embalagem } = {}) {
   const propria = normalizar(marca ?? "");
-  return porMarca(compras)
-    .filter((outra) => nova || normalizar(outra.marca) !== propria)
-    .map(({ marca: nome, ultima: { preco, embalagem, data } }) => ({
+  return porExato(compras)
+    .map(({ marca: nome, ultima }) => ({
       marca: nome,
-      preco,
-      embalagem,
-      data,
-    }));
+      preco: ultima.preco,
+      embalagem: ultima.embalagem,
+      data: ultima.data,
+    }))
+    .filter(
+      (outro) =>
+        normalizar(outro.marca) !== propria || !mesmoTamanho(outro.embalagem, embalagem),
+    );
 }
 
 // "▼ 12,5% mais barato que Vale 2 kg: R$ 8,00/kg em 28/12/2026". Sem o preço de hoje, só o
 // que foi pago.
-export function compararComMarca(outra, unidade, base, precoHoje, tamanho) {
+export function compararComExato(outra, unidade, base, precoHoje, tamanho) {
   const nome = `${outra.marca || "Sem marca"} ${medida(outra.embalagem, unidade)}`;
   const pago = `${precoPor(outra.preco, base, unidade)} em ${dataCurta(outra.data)}`;
   if (!precoHoje || !tamanho) return `${nome}: ${pago}`;
