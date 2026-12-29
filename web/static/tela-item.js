@@ -1,26 +1,27 @@
 import { MENORES, dataCurta, medida, reais, separarMedida } from "./busca.js";
-import { trocarIlustracao } from "./desenhos.js";
+import { criarIlustracao, trocarIlustracao } from "./desenhos.js";
 import { codigosDaCompra, mostrarFoto } from "./fotos.js";
 import {
   comparar,
-  compararComMarca,
+  compararComExato,
   escolherMedidas,
   lerNumero,
   menorCompra,
   mesmoTamanho,
-  outrasMarcas,
+  outrosExatos,
   pontos,
-  porMarca,
+  porExato,
   precoPor,
 } from "./preco.js";
 
+const A_VISTA = 3; // marcas e tamanhos na tela; os outros aparecem com um toque
 const $ = (id) => document.getElementById(id);
-let item = null; // com as compras da marca escolhida
-let completo = null; // com as compras de todas as marcas
+let item = null; // com as compras da marca e do tamanho escolhidos
+let completo = null; // com todas as compras
 let daEmbalagem = null; // a compra ligada ao código lido
 let tamanhoMudou = false; // digitado, e não o da última compra
 
-let medidas = null; // iguais para todas as marcas, para poder comparar
+let medidas = null; // iguais para tudo na tela, para poder comparar
 
 const tamanhoUnico = () => medidas.principal !== medidas.base;
 // O preço em destaque: o da embalagem ou, se os tamanhos variam, o comparável.
@@ -64,18 +65,18 @@ export function mostrarItem(novo, lida) {
       .filter(Boolean)
       .map((opcao) => new Option(opcao, opcao, false, opcao === unidade)),
   );
-  mostrarMarcas();
+  mostrarExatos();
   mostrarCompras();
   mostrarLida(lida);
 }
 
-// O que foi pago exatamente por esta embalagem, e o resto da tela na marca dela.
+// O que foi pago exatamente por esta embalagem, e o resto da tela só com ela.
 function mostrarLida(lida) {
   $("lida").hidden = !lida;
   if (!lida) return;
   if (lida.nova) {
     $("lida-preco").textContent = "Você ainda não comprou este";
-    $("lida-onde").textContent = "Digite o preço de hoje para comparar com as outras marcas.";
+    $("lida-onde").textContent = "Digite o preço de hoje para comparar com o que você já comprou.";
     $("lida-descricao").textContent = [
       `${completo.nome} ${lida.marca}`,
       medida(lida.embalagem, completo.unidade),
@@ -85,11 +86,14 @@ function mostrarLida(lida) {
   $("lida-preco").textContent = `Você pagou ${reais(lida.pago)}`;
   $("lida-onde").textContent = onde(lida);
   $("lida-descricao").textContent = lida.descricao;
-  const marcas = [...$("marcas").children];
-  marcas.find((botao) => botao.dataset.marca === (lida.marca ?? ""))?.click();
+  const posicao = porExato(completo.compras).findIndex((e) => e.compras.includes(lida));
+  if ($("por-exato").hidden) return;
+  const opcao = $("exatos").children[posicao];
+  opcao.hidden = false; // só esta: a lista toda afastaria o preço de hoje
+  opcao.querySelector("button").click();
 }
 
-// A embalagem do código lido ou, em outra marca, a última comprada.
+// A embalagem do código lido ou, com outra escolhida, a última comprada.
 const compraNaTela = () =>
   (daEmbalagem?.nova && item === completo) || item.compras.includes(daEmbalagem)
     ? daEmbalagem
@@ -109,39 +113,69 @@ function mostrarCompras() {
   mostrarHistorico(menor);
 }
 
-// Cada marca mostra o último preço dela; tocar em uma filtra o resto da tela.
-function mostrarMarcas() {
-  const marcas = porMarca(completo.compras);
-  $("por-marca").hidden = marcas.length < 2;
-  const criar = (nome, detalhe, compras) => {
-    const botao = document.createElement("button");
-    botao.type = "button";
-    botao.setAttribute("aria-pressed", String(compras === completo.compras));
-    const preco = document.createElement("strong");
-    preco.textContent = detalhe;
-    botao.append(nome, preco);
-    botao.addEventListener("click", () => {
-      item = compras === completo.compras ? completo : { ...completo, compras };
-      for (const outro of $("marcas").children) {
-        outro.setAttribute("aria-pressed", String(outro === botao));
-      }
-      mostrarCompras();
-    });
-    return botao;
-  };
-  $("marcas").replaceChildren(
-    criar("Todas as marcas", "", completo.compras),
-    ...marcas.map(({ marca, ultima }) => {
-      const botao = criar(
-        marca || "Sem marca",
-        emDestaque(ultima.preco),
-        completo.compras.filter((compra) => (compra.marca ?? "") === marca),
-      );
-      botao.dataset.marca = marca;
-      return botao;
-    }),
-  );
+// Cada marca e tamanho, do mais barato ao mais caro. Tocar em um filtra o resto da tela;
+// tocar de novo mostra tudo.
+function mostrarExatos() {
+  const exatos = porExato(completo.compras);
+  $("por-exato").hidden = exatos.length < 2;
+  $("exatos").replaceChildren(...exatos.map(criarExato));
+  $("todos-os-exatos").hidden = exatos.length <= A_VISTA;
+  $("todos-os-exatos").textContent = `Mostrar os ${exatos.length}`;
+  for (const opcao of [...$("exatos").children].slice(A_VISTA)) opcao.hidden = true;
 }
+
+function criarExato({ marca, ultima, compras }, posicao) {
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.setAttribute("aria-pressed", "false");
+  const escrever = (elemento, texto, classe = "") => {
+    elemento.textContent = texto;
+    elemento.className = classe;
+    return elemento;
+  };
+  const criar = (nome) => document.createElement(nome);
+  // Vendido por kg ou por litro, o preço já é o comparável.
+  const { base } = medidas;
+  const direto = mesmoTamanho(ultima.embalagem, 1);
+  const repetido = direto || mesmoTamanho(ultima.embalagem, base);
+  const comparavel = precoPor(ultima.preco, base, completo.unidade);
+  const textos = criar("span");
+  textos.append(
+    escrever(criar("strong"), marca || "Sem marca"),
+    escrever(
+      criar("span"),
+      `${medida(ultima.embalagem, completo.unidade)} · ${dataCurta(ultima.data)}`,
+      "suave",
+    ),
+  );
+  const valores = criar("span");
+  valores.append(
+    escrever(criar("strong"), direto ? comparavel : reais(ultima.pago)),
+    escrever(criar("span"), repetido ? "" : comparavel, "suave"),
+    escrever(criar("span"), posicao ? "" : "▼ mais barato", "mais-barato"),
+  );
+  const desenho = criarIlustracao(completo.categoria);
+  botao.append(desenho, textos, valores);
+  // A mesma embalagem pode ter descrições diferentes em cada loja.
+  const codigos = compras.flatMap((compra) => codigosDaCompra(completo, compra));
+  mostrarFoto(desenho, [...new Set(codigos)]);
+  botao.addEventListener("click", () => {
+    const escolher = botao.getAttribute("aria-pressed") === "false";
+    item = escolher ? { ...completo, compras } : completo;
+    for (const outro of $("exatos").querySelectorAll("button")) {
+      outro.setAttribute("aria-pressed", String(escolher && outro === botao));
+    }
+    mostrarCompras();
+  });
+  const opcao = criar("li");
+  opcao.append(botao);
+  return opcao;
+}
+
+$("todos-os-exatos").addEventListener("click", () => {
+  for (const opcao of $("exatos").children) opcao.hidden = false;
+  $("todos-os-exatos").hidden = true;
+});
 
 // Em kg, L ou un, ou null se não for um número.
 function lerEmbalagem() {
@@ -149,7 +183,7 @@ function lerEmbalagem() {
   return numero && $("medida").value !== item.unidade ? numero / 1000 : numero;
 }
 
-// O que vai para o carrinho: a embalagem do código lido ou a última da marca escolhida.
+// O que vai para o carrinho: a embalagem do código lido ou a última da escolhida na lista.
 export function itemNaTela() {
   const compra = compraNaTela();
   const tamanho = lerEmbalagem();
@@ -196,14 +230,14 @@ function mostrarVeredito() {
       ? ""
       : `Nesta embalagem: ${reais(conta.naEmbalagem)} ${sentido}`;
   $("veredito-menor").textContent = conta.recorde ? "É o menor preço até agora." : "";
-  // Em "Todas as marcas", sem um código lido, não se sabe qual marca está na mão.
+  // Sem um código lido nem uma embalagem escolhida, não se sabe o que está na mão.
   const naMao = compraNaTela();
   const outras =
-    item === completo && !daEmbalagem ? [] : outrasMarcas(completo.compras, naMao);
+    item === completo && !daEmbalagem ? [] : outrosExatos(completo.compras, naMao);
   $("veredito-outras").replaceChildren(
     ...outras.map((outra) => {
       const linha = document.createElement("li");
-      linha.textContent = compararComMarca(outra, item.unidade, medidas.base, preco, tamanho);
+      linha.textContent = compararComExato(outra, item.unidade, medidas.base, preco, tamanho);
       return linha;
     }),
   );

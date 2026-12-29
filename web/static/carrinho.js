@@ -1,6 +1,6 @@
 // Contas do carrinho, sem tocar na página. Testadas em tests/carrinho.test.mjs.
 import { medida } from "./busca.js";
-import { escolherMedidas, outrasMarcas } from "./preco.js";
+import { escolherMedidas, outrosExatos } from "./preco.js";
 
 // A soma minúscula corrige contas como 1,005 x 100 = 100,49999...
 const centavos = (valor) => Math.round(valor * 100 + 1e-6);
@@ -41,11 +41,11 @@ export function criarLinha({ item, compra, nome = item.nome }) {
     quantidade: porPeso ? null : 1,
     preco,
     anterior: compra.nova ? null : { preco, data: compra.data, porPeso },
-    // Vai junto para comparar com as outras marcas mesmo sem internet.
+    // Vai junto para comparar com as outras marcas e tamanhos mesmo sem internet.
     unidade: item.unidade,
     tamanho: porPeso ? null : compra.embalagem,
     base: compras.length ? escolherMedidas(compras, item.unidade).base : 1,
-    outras: outrasMarcas(compras, compra),
+    outras: outrosExatos(compras, compra),
   };
 }
 
