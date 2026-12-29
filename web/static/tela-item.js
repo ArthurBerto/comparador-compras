@@ -1,5 +1,6 @@
 import { MENORES, dataCurta, medida, reais, separarMedida } from "./busca.js";
 import { trocarIlustracao } from "./desenhos.js";
+import { codigosDaCompra, mostrarFoto } from "./fotos.js";
 import {
   comparar,
   escolherMedidas,
@@ -77,8 +78,13 @@ function mostrarLida(lida) {
   marcas.find((botao) => botao.dataset.marca === (lida.marca ?? ""))?.click();
 }
 
+// A embalagem do código lido ou, em outra marca, a última comprada.
+const compraNaTela = () =>
+  item.compras.includes(daEmbalagem) ? daEmbalagem : item.compras[0];
+
 function mostrarCompras() {
   const [ultima] = item.compras;
+  mostrarFoto(document.querySelector(".vitrine .ilustra"), codigosDaCompra(compraNaTela()));
   const menor = menorCompra(item.compras);
   $("ultimo-preco").textContent = emDestaque(ultima.preco);
   $("ultimo-detalhe").textContent = detalhar(ultima);
@@ -132,8 +138,7 @@ function lerEmbalagem() {
 
 // O que vai para o carrinho: a embalagem do código lido ou a última da marca escolhida.
 export function itemNaTela() {
-  const [ultima] = item.compras;
-  const compra = item.compras.includes(daEmbalagem) ? daEmbalagem : ultima;
+  const compra = compraNaTela();
   const tamanho = lerEmbalagem();
   return {
     item,

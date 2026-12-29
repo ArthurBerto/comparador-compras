@@ -4,6 +4,7 @@ import { dataCurta, filtrar, medida, reais } from "./busca.js";
 import { ligarCamera } from "./camera.js";
 import { lerCodigo, listarLinhas, sugerir } from "./codigo.js";
 import { criarIlustracao } from "./desenhos.js";
+import { baixarFoto, codigosDaCompra, mostrarFoto } from "./fotos.js";
 
 const LIMITE = 30;
 const ESPERA = 8_000; // pelo nome do produto
@@ -116,6 +117,7 @@ export async function escolher(novo, { carrinho = paraCarrinho } = {}) {
   $("escolha-codigo").textContent = `Código ${novo}`;
   $("escolha-nome").textContent = "Consultando o nome do produto…";
   $("escolha-fonte").hidden = true;
+  mostrarFoto(document.querySelector("#escolha-produto .ilustra"), [novo]);
   mostrarLinhas();
   abrirJanela("escolha", novo ? "Qual é este produto?" : "Adicionar sem código");
   if (!novo) return;
@@ -131,7 +133,8 @@ export async function escolher(novo, { carrinho = paraCarrinho } = {}) {
     const { produto } = await resposta.json();
     if (produto) {
       const partes = [produto.nome, produto.marca, produto.tamanho].filter(Boolean);
-      nome = partes.join(" · ");
+      nome = partes.join(" · ") || "Produto sem nome no banco aberto.";
+      if (produto.foto) baixarFoto(novo); // aparece quando chegar
       if (codigo === novo) nomeConsultado = partes.join(" ");
       achadas = sugerir(listarLinhas(pagina.itens()), produto);
       fonte = true;
@@ -162,7 +165,9 @@ function criarOpcao(linha) {
   pago.className = "suave";
   pago.textContent = `${reais(compra.pago)} em ${dataCurta(compra.data)}`;
   textos.append(nome, detalhe, pago);
-  botao.append(criarIlustracao(item.categoria), textos);
+  const desenho = criarIlustracao(item.categoria);
+  botao.append(desenho, textos);
+  mostrarFoto(desenho, codigosDaCompra(compra));
   botao.addEventListener("click", () => {
     const escolhido = codigo;
     if (escolhido) pagina.ligar(escolhido, linha);

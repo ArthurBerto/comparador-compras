@@ -1,14 +1,15 @@
-"""Códigos de barras: consultar o nome do produto e ligar o código a um item."""
+"""Códigos de barras: consultar o nome e a foto, e ligar o código a um item."""
 
 from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Form
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from comparador.codigos import (
     CodigoInvalido,
     ConsultaIndisponivel,
+    baixar_foto,
     consultar,
     ligar_codigo,
 )
@@ -27,7 +28,24 @@ def consultar_codigo(codigo: str):
         return JSONResponse(
             {"erro": "O Open Food Facts não respondeu."}, status_code=502
         )
-    return {"produto": asdict(produto) if produto else None}
+    # A página pede a foto por /fotos, e não no endereço de fora.
+    return {
+        "produto": asdict(produto) | {"foto": bool(produto.foto)} if produto else None
+    }
+
+
+@router.get("/fotos/{codigo}")
+def mostrar_foto(codigo: str):
+    """A foto passa por aqui: o aparelho não fala com outro site."""
+    try:
+        foto = baixar_foto(codigo)
+    except CodigoInvalido:
+        return Response(status_code=422)
+    except ConsultaIndisponivel:
+        return Response(status_code=502)
+    if foto is None:
+        return Response(status_code=404)
+    return Response(foto, media_type="image/jpeg")
 
 
 @router.post("/codigos")

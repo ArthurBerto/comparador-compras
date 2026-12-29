@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   acharLinha,
+  codigosDaLigacao,
   lerCodigo,
   lerTamanho,
   listarLinhas,
@@ -93,4 +94,18 @@ test("sugere pelo tamanho quando não há marca", () => {
 test("não sugere só porque a marca ou o tamanho são iguais", () => {
   assert.deepEqual(nomes({ nome: "Requeijão cremoso", marca: "Serrana" }), []);
   assert.deepEqual(nomes({ nome: "Feijão", tamanho: "1 kg" }), []);
+});
+
+test("acha todos os códigos da mesma linha, e só dela", () => {
+  const codigos = {
+    7890000000017: ["LTE INT VALE 1L", "UN"],
+    7890000000024: ["LTE INT SERRANA 1L", "UN"],
+    7890000000031: ["LTE INT VALE 1L", "UN"],
+    7890000000048: ["LTE INT VALE 1L", "CX"],
+  };
+  assert.deepEqual(codigosDaLigacao(codigos, ["LTE INT VALE 1L", "UN"]), [
+    "7890000000017",
+    "7890000000031",
+  ]);
+  assert.deepEqual(codigosDaLigacao(codigos, ["OUTRA", "UN"]), []);
 });

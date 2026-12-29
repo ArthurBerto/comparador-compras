@@ -356,3 +356,23 @@ O texto comum passou de 16 para 15 px, os títulos de 28 para 22 px e os totais 
 mesmas. Dois limites não mudam: campos têm letra de 16 px ou mais, porque abaixo disso o Safari
 do iPhone aproxima a tela, e botões têm 44 px de altura ou mais, para acertar com o polegar.
 **Custo:** a informação de apoio, como data e loja, fica entre 12 e 14 px, menos legível de longe.
+
+## 53. Fotos do Open Food Facts, só da embalagem exata
+
+As fotos vêm do mesmo banco aberto que já dá o nome, pelo código de barras. O site mostra só a
+foto da embalagem comprada: a de outra marca ou tamanho confundiria na prateleira. Procurar foto
+pelo nome foi descartado pelo mesmo motivo. A licença, CC BY-SA 3.0, pede crédito: ele fica no
+rodapé da busca e, ao lado da foto do item, com link para a página do produto. As fotos
+aparecem inteiras, sem edição.
+**Custo:** só tem foto o produto com código já ligado e que alguém fotografou. Voluntários erram,
+e a foto pode ser de uma embalagem antiga.
+
+## 54. Fotos guardadas no aparelho, sem banco
+
+O servidor busca a foto e a entrega ao aparelho, que a guarda. Assim, a regra de segurança
+continua aceitando só conteúdo do próprio site, o aparelho não fala com outro serviço e não é
+preciso migrar o banco. As que faltam são baixadas uma a cada 6 segundos, para respeitar o limite
+de consultas; a do produto que acabou de ser lido não espera a fila. Quem não tem foto é
+procurado de novo depois de 30 dias. O serviço às vezes não responde: a foto que falha é
+pulada e tentada na próxima atualização dos preços.
+**Custo:** cada aparelho baixa as suas, e com muitos códigos a primeira vez leva alguns minutos.
