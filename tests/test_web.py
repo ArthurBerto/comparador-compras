@@ -119,6 +119,8 @@ def test_lista_os_precos(engine, cliente):
                 "marca": None,
                 "descricao": "ARROZ 5KG",
                 "vendido": "UN",
+                "quantidade": 1.0,
+                "total": 25.0,
             },
             {
                 "data": "2025-12-31",
@@ -129,6 +131,8 @@ def test_lista_os_precos(engine, cliente):
                 "marca": None,
                 "descricao": "ARROZ 1KG",
                 "vendido": "UN",
+                "quantidade": 1.0,
+                "total": 6.0,
             },
         ],
     }

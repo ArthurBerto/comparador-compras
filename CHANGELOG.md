@@ -6,6 +6,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- **Total pago e quantidade levada** em cada compra do histórico, ao lado do preço por kg, L ou
+  un.
 - **Tipo sugerido** na tela **Produtos**: o site reconhece o produto pelas palavras da nota,
   mesmo abreviadas, e pelos códigos de barras já ligados. O palpite só é salvo depois de
   conferido.
@@ -77,6 +79,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Corrigido
 
+- O gráfico do histórico não mostra mais subida entre compras com o mesmo preço por kg. A
+  diferença vinha do arredondamento do total da nota.
 - O site avisa que falta rodar o Migrar banco, em vez de culpar a internet.
 - Campos de data e listas com o tamanho certo no iPhone.
 - A chave da nota é encontrada mesmo quando o Safari transforma partes dela em links.

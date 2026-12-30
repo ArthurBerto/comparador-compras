@@ -16,7 +16,9 @@ def itens(sessao):
     return {item.nome: item for item in listar_precos(sessao)}
 
 
-def comprar(sessao, descricao, valor, data=date(2026, 2, 1), quantidade=1):
+def comprar(
+    sessao, descricao, valor, data=date(2026, 2, 1), quantidade=1, unitario=None
+):
     loja = sessao.scalar(select(Loja)) or Loja(
         cnpj="1" * 14, nome="Mercado Fictício", tipo="supermercado"
     )
@@ -33,7 +35,7 @@ def comprar(sessao, descricao, valor, data=date(2026, 2, 1), quantidade=1):
                     descricao_original=descricao,
                     quantidade=quantidade,
                     unidade="UN",
-                    preco_unitario=Decimal(valor) / quantidade,
+                    preco_unitario=unitario or Decimal(valor) / quantidade,
                     valor_total=valor,
                 )
             ],
@@ -66,6 +68,24 @@ def test_junta_as_embalagens_do_mesmo_produto(itens):
 def test_preco_por_unidade_vendida_nao_soma_as_quantidades(itens):
     carne = itens["Carne"].compras[0]  # 3 kg por R$ 99,00
     assert (carne.preco, carne.pago) == (33, 33)
+
+
+def test_o_arredondamento_do_total_nao_muda_o_preco(sessao):
+    quilo = {"unitario": Decimal("2.99")}
+    comprar(sessao, "LARANJA", "2.56", quantidade=Decimal("0.857"), **quilo)
+    comprar(sessao, "LARANJA", "3.69", quantidade=Decimal("1.235"), **quilo)
+    (laranja,) = listar_precos(sessao)
+    assert {compra.preco for compra in laranja.compras} == {Decimal("2.99")}
+    assert [(c.quantidade, c.total) for c in laranja.compras] == [
+        (Decimal("1.235"), Decimal("3.69")),
+        (Decimal("0.857"), Decimal("2.56")),
+    ]
+
+
+def test_o_total_decide_quando_nao_bate_com_o_preco_unitario(sessao):
+    comprar(sessao, "CAFE FICTICIO", "18", quantidade=2, unitario=Decimal(10))
+    (cafe,) = listar_precos(sessao)
+    assert cafe.compras[0].preco == 9
 
 
 def test_item_sem_padronizar_usa_o_tamanho_da_descricao(sessao):

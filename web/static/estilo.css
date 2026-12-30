@@ -1386,7 +1386,8 @@ footer {
   }
 
   .historico .embalagem,
-  .historico .pago {
+  .historico .detalhe,
+  .historico .total-pago {
     color: var(--suave);
     font-size: 0.875rem;
   }
@@ -1395,8 +1396,18 @@ footer {
     grid-area: 3 / 1 / 4 / 3;
   }
 
-  .historico .pago {
+  .historico .detalhe {
+    grid-area: 2 / 3;
+    text-align: right;
+  }
+
+  .historico .total-pago {
     grid-area: 3 / 3;
+    text-align: right;
+  }
+
+  .historico .total-pago:not(:empty)::before {
+    content: "Total ";
   }
 }
 

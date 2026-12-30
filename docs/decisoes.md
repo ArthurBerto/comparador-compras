@@ -459,3 +459,13 @@ workflow manual continua existindo para a primeira instalação e para tentar de
 **Custo:** o ato consciente passa a ser o merge. Um Pull Request com migração que apague ou
 transforme dados precisa dizer isso com destaque na descrição. O site ainda pode ficar cerca de
 2 minutos à frente do banco.
+
+## 61. Preço unitário da nota no lugar da divisão do total
+
+O preço por kg era o total dividido pelo peso. O total da nota é arredondado em centavos, então
+duas compras a R$ 2,99/kg davam valores como 2,987 e 2,991, e o gráfico, que se ajusta à maior e à
+menor compra, desenhava uma subida. Agora vale o preço unitário da nota sempre que ele bate com o
+total, com um centavo de tolerância; se não bate, o total continua decidindo. O gráfico e o menor
+preço também comparam o valor em centavos, como aparece na tela.
+**Custo:** a tela **Meses** continua com o preço médio, que é o gasto dividido pela quantidade, e
+pode diferir em um centavo.

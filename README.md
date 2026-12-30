@@ -60,7 +60,8 @@ A lista é filtrada a cada letra e aceita parte do nome, sem acentos.
 
 ### Comparar com o preço de hoje
 
-Toque em um item para ver o histórico e o menor preço já pago. Em **Preço de hoje**,
+Toque em um item para ver o menor preço já pago e o histórico, com o preço por kg, L ou un, o
+quanto você levou e o total pago em cada compra. Em **Preço de hoje**,
 digite o valor da prateleira e, se for diferente, o tamanho da embalagem. O site compara
 por kg, L ou un com a **última compra**, então vale para embalagens de tamanhos diferentes.
 
