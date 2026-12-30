@@ -9,6 +9,12 @@ from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
 
 from comparador.modelos import VERSAO_DO_BANCO, Nota
 
+# A migração roda sozinha depois dos testes, mas o site novo pode chegar antes dela.
+ESPERAR_A_MIGRACAO = (
+    "Se o site foi atualizado há pouco, espere 5 minutos e tente de novo. Se "
+    "continuar, rode o workflow Migrar banco no GitHub."
+)
+
 
 class BancoIndisponivel(Exception):
     """O app não pode usar o banco. A mensagem pode ser mostrada ao usuário."""
@@ -39,15 +45,13 @@ def traduzir_erros() -> Iterator[None]:
         ) from None
     except ProgrammingError:
         raise BancoIndisponivel(
-            "Tabelas ausentes ou desatualizadas: rode o workflow Migrar banco no "
-            "GitHub."
+            f"Tabelas ausentes ou desatualizadas. {ESPERAR_A_MIGRACAO}"
         ) from None
     except IntegrityError:
         # O site confere os dados antes de salvar. Uma recusa aqui costuma ser uma
         # regra antiga do banco, que a migração pendente mudaria.
         raise BancoIndisponivel(
-            "O banco recusou os dados, e nada foi salvo. Se o site foi atualizado há "
-            "pouco, rode o workflow Migrar banco no GitHub."
+            f"O banco recusou os dados, e nada foi salvo. {ESPERAR_A_MIGRACAO}"
         ) from None
 
 
@@ -56,7 +60,5 @@ def conferir_banco(engine: Engine) -> int:
     with traduzir_erros(), engine.connect() as conexao:
         versao = conexao.scalar(text("SELECT version_num FROM alembic_version"))
         if versao != VERSAO_DO_BANCO:
-            raise BancoIndisponivel(
-                "Banco desatualizado: rode o workflow Migrar banco no GitHub."
-            )
+            raise BancoIndisponivel(f"Banco desatualizado. {ESPERAR_A_MIGRACAO}")
         return conexao.scalar(select(func.count(Nota.id)))

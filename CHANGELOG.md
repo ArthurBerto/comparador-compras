@@ -85,6 +85,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Alterado
 
+- A migração do banco roda sozinha depois de cada merge, se os testes passarem. O workflow
+  **Migrar banco** continua disponível para rodar à mão.
 - Visual mais discreto: letras, desenhos e sombras menores em todas as telas, com as mesmas
   cores e a mesma organização.
 - O preço da embalagem vem em destaque. O preço comparável de itens pequenos passa a ser por

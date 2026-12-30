@@ -1,7 +1,12 @@
 name: Migrar banco
 
-# Só roda manualmente: Actions > Migrar banco > Run workflow.
+# O CI chama este workflow a cada merge na main, depois dos testes. Sem migração
+# pendente, nada muda no banco. Também roda manualmente: Actions > Migrar banco.
 on:
+  workflow_call:
+    secrets:
+      DATABASE_URL:
+        required: true
   workflow_dispatch:
 
 permissions:
