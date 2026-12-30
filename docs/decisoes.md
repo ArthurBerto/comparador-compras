@@ -431,3 +431,18 @@ caixa: sem marcá-la, o item continua pendente. Um tipo errado salvo sozinho dis
 comparação sem aviso.
 **Custo:** um toque a mais por palpite. Uma nota que não traz o tamanho não recebe sugestão se o
 tipo é medido em kg ou L.
+
+## 59. Nome, marca e categoria do SI5 guardados com a foto
+
+A consulta da foto já trazia esses dados, e eles eram descartados. Agora ficam na mesma linha do
+banco e completam, na tela Produtos, os itens com código ligado. O que está na nota vale mais; o
+catálogo só preenche o que falta, e tudo passa pela conferência da decisão 58. Se uma descrição tem
+códigos de marcas diferentes, o catálogo não é usado. O SI5 informa o peso sem dizer se é g ou ml;
+por isso o tamanho é lido do nome.
+
+O leitor de códigos usa o nome do SI5 só quando o Open Food Facts não conhece o produto. Ele
+espera a consulta da foto, que já está a caminho, em vez de gastar outra. Isso muda a decisão 55,
+em que o nome vinha sempre do Open Food Facts.
+**Custo:** as fotos guardadas antes desta mudança gastam mais uma consulta, feita só quando o item
+ainda não foi padronizado. As categorias do SI5 são muitas e livres: as que não são reconhecidas
+ficam para a pessoa escolher.

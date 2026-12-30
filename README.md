@@ -129,6 +129,9 @@ O selo **Confira** aparece quando o tipo é um palpite, feito pelas palavras da 
 código de barras já ligado. Marque a caixa se estiver certo ou corrija o que for preciso; sem
 isso, o item não é salvo.
 
+Se um código de barras está ligado ao item, o nome, a marca e a categoria do
+[SI5 Global](https://global.si5.com.br) completam o que a nota não diz.
+
 - **Produto:** use o mesmo nome para tudo que você quer comparar entre si, sem a marca.
 - **Marca:** opcional. Depois da primeira vez, o site a reconhece nas próximas descrições.
   Com duas marcas ou tamanhos, a tela do item lista cada um, com foto, último preço e preço
@@ -157,7 +160,8 @@ preço e R$ 31,50 pela quantidade.
 Na tela **Buscar**, toque no botão ao lado do campo e aponte a câmera para o código.
 
 - **Primeira vez:** o site consulta o nome no
-  [Open Food Facts](https://br.openfoodfacts.org) e sugere qual das suas compras é aquela.
+  [Open Food Facts](https://br.openfoodfacts.org) ou, se não achar, no
+  [SI5 Global](https://global.si5.com.br), e sugere qual das suas compras é aquela.
   Confirme com um toque ou escolha na lista.
 - **Próximas vezes:** o item abre direto, com o que você pagou por aquela embalagem.
   Funciona sem internet.
@@ -174,8 +178,8 @@ Um código ligado traz também a foto da embalagem, se ela existir no
 [SI5 Global](https://global.si5.com.br). Ela aparece na busca, no item, na leitura do código
 e no carrinho. Sem foto, fica o desenho da categoria.
 
-O plano grátis permite 30 consultas por dia. Cada produto gasta uma só: a foto fica no banco
-do site e vale para todos os aparelhos. Com muitos códigos novos, o resto chega nos dias
+O plano grátis permite 30 consultas por dia. Cada produto gasta uma só: a foto e o nome ficam no
+banco do site e vale para todos os aparelhos. Com muitos códigos novos, o resto chega nos dias
 seguintes, com o site aberto na busca. Depois, as fotos funcionam sem internet. **Sair deste
 aparelho** apaga só a cópia dele.
 

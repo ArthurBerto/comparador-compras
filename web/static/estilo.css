@@ -1660,6 +1660,10 @@ legend {
   min-width: 0;
 }
 
+.do-catalogo {
+  grid-column: 1 / -1;
+}
+
 .conferido {
   grid-column: 1 / -1;
   display: flex;

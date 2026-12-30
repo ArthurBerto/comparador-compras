@@ -1,12 +1,13 @@
 from dataclasses import replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from sqlalchemy import func, select
 
-from comparador.codigos import ligar_ao_tipo
-from comparador.modelos import Apelido, Item, Produto
+from comparador.codigos import ligar_ao_tipo, ligar_codigo
+from comparador.modelos import Apelido, FotoDoProduto, Item, Produto
 from comparador.nfce import ler_pdf
 from comparador.notas import salvar_nota
 from comparador.produtos import (
@@ -244,6 +245,75 @@ def test_codigo_lido_antes_da_compra_indica_o_tipo(sessao, nota):
         "LTE UHT FICTEX 1L": ("Lte uht", False),  # outro tamanho
         "SUCO FICTEX 500ML": ("Suco", False),  # outra coisa da mesma marca
     }
+
+
+CODIGO = "7890000000017"
+
+
+def ligar_com_ficha(sessao, descricao, nome, marca="FICTEX", categoria="MERCEARIA"):
+    ligar_codigo(sessao, CODIGO, descricao, "UN")
+    sessao.add(
+        FotoDoProduto(
+            codigo=CODIGO,
+            buscada_em=datetime.now(UTC),
+            nome=nome,
+            marca=marca,
+            categoria=categoria,
+        )
+    )
+    sessao.commit()
+
+
+def test_catalogo_completa_o_que_a_nota_nao_diz(sessao, nota):
+    padronizar(sessao, [LEITE])
+    comprar(sessao, nota, "LV INT FICT")
+    ligar_com_ficha(sessao, "LV INT FICT", "Leite Integral Fictex 1L")
+    (p,) = listar_pendentes(sessao)
+    assert (p.produto, p.marca, p.categoria) == ("Leite integral", "Fictex", "Bebidas")
+    assert (p.fator, p.unidade_base) == (1, "L")
+    assert p.confira
+    assert p.catalogo == "Leite Integral Fictex 1L"
+
+
+def test_catalogo_sugere_um_tipo_novo(sessao, nota):
+    comprar(sessao, nota, "MAC FICT 500G")
+    ligar_com_ficha(sessao, "MAC FICT 500G", "Macarrão Fictex 1kg")
+    (p,) = listar_pendentes(sessao)
+    assert (p.produto, p.marca, p.categoria) == ("Macarrão", "Fictex", "Mercearia")
+    assert p.fator == Decimal("0.5")  # o tamanho da nota vale mais
+    assert p.confira
+
+
+def test_catalogo_respeita_tipo_contado_em_unidades(sessao, nota):
+    sabonete = Escolha("X", "UN", "Sabonete", "Higiene", "un", Decimal(1))
+    padronizar(sessao, [sabonete])
+    comprar(sessao, nota, "SABONETE")
+    ligar_com_ficha(sessao, "SABONETE", "Sabonete Fictex 90g", categoria="Higiene")
+    (p,) = listar_pendentes(sessao)
+    assert (p.produto, p.unidade_base, p.fator) == ("Sabonete", "un", 1)
+
+
+def test_categoria_desconhecida_fica_para_a_pessoa(sessao, nota):
+    comprar(sessao, nota, "PILHA")
+    ligar_com_ficha(sessao, "PILHA", "Pilha Fictex", marca="", categoria="ELETRO")
+    (p,) = listar_pendentes(sessao)
+    assert (p.produto, p.categoria, p.confira) == ("Pilha fictex", None, False)
+
+
+def test_codigo_sem_ficha_e_marcas_diferentes_nao_completam(sessao, nota):
+    comprar(sessao, nota, "ARROZ 1KG")
+    ligar_codigo(sessao, CODIGO, "ARROZ 1KG", "UN")
+    (p,) = listar_pendentes(sessao)
+    assert (p.sem_ficha, p.catalogo) == ((CODIGO,), "")
+
+    ligar_com_ficha(sessao, "ARROZ 1KG", "Arroz Fictex")
+    ligar_codigo(sessao, "40170725", "ARROZ 1KG", "UN")
+    agora = datetime.now(UTC)
+    outra = {"nome": "Arroz Vale", "marca": "Vale", "categoria": "MERCEARIA"}
+    sessao.add(FotoDoProduto(codigo="40170725", buscada_em=agora, **outra))
+    sessao.commit()
+    (p,) = listar_pendentes(sessao)
+    assert (p.marca, p.catalogo) == (None, "")
 
 
 # Editar

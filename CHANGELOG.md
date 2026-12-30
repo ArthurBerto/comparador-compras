@@ -9,6 +9,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - **Tipo sugerido** na tela **Produtos**: o site reconhece o produto pelas palavras da nota,
   mesmo abreviadas, e pelos códigos de barras já ligados. O palpite só é salvo depois de
   conferido.
+- **Nome, marca e categoria do SI5 Global** completam os itens sem padronizar que têm código de
+  barras ligado, e dão o nome do produto quando o Open Food Facts não o conhece.
+  **Exige rodar o workflow Migrar banco.**
 - **Marcas e tamanhos** na tela do item: cada um com foto, último preço e preço por kg, L ou un,
   do mais barato ao mais caro. O preço de hoje também se compara com outros tamanhos da mesma
   marca.

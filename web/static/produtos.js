@@ -34,6 +34,25 @@ for (const caixa of document.querySelectorAll("[name=conferido]")) {
   });
 }
 
+// Códigos ligados antes de o site guardar o nome do produto. A resposta fica no banco; a
+// página não troca nada sozinha, para não apagar o que está sendo digitado.
+async function buscarFichas() {
+  const linhas = document.querySelectorAll("[data-sem-ficha]");
+  for (const codigo of [...linhas].flatMap((li) => li.dataset.semFicha.split(" "))) {
+    try {
+      const foto = await fetch(`/fotos/${codigo}`);
+      // Sem foto (404), o nome ainda pode ter vindo.
+      if (foto.redirected || !(foto.ok || foto.status === 404)) return;
+      const { produto } = await (await fetch(`/fichas/${codigo}`)).json();
+      if (!produto) continue;
+      document.getElementById("ha-fichas").hidden = false;
+    } catch {
+      return; // sem internet: fica para a próxima visita
+    }
+  }
+}
+buscarFichas();
+
 // Catálogo: texto e categoria valem juntos.
 const filtro = document.getElementById("filtro");
 const botoes = [...document.querySelectorAll(".filtros button")];

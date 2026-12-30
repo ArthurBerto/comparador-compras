@@ -41,10 +41,13 @@
   categoria são salvos. Nos que têm o selo <strong>Confira</strong>, o tipo é um palpite: marque
   a caixa se estiver certo{% if total > pendentes | length %}; os outros
   {{ total - pendentes | length }} aparecem depois destes{% endif %}.</p>
+<p id="ha-fichas" class="cartao" role="status" hidden>O catálogo trouxe novas sugestões.
+  <a href="/produtos?ver=pendentes">Mostrar</a></p>
 <form method="post" action="/produtos" class="revisao">
   {% for p in pendentes %}
-  <fieldset class="cartao linha-produto">
+  <fieldset class="cartao linha-produto"{% if p.sem_ficha %} data-sem-ficha="{{ p.sem_ficha | join(' ') }}"{% endif %}>
     <legend>{{ desenhos.ilustra(p.categoria) }}{{ p.descricao }}{% if p.confira %} <span class="selo roxo">Confira</span>{% endif %}</legend>
+    {% if p.catalogo %}<p class="suave do-catalogo">No SI5 Global: {{ p.catalogo }}</p>{% endif %}
     <input type="hidden" name="descricao" value="{{ p.descricao }}">
     <input type="hidden" name="unidade" value="{{ p.unidade }}">
     {% if p.confira %}<input type="hidden" name="confira" value="{{ loop.index0 }}">{% endif %}

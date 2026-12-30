@@ -19,7 +19,7 @@ let pagina = null;
 let paraCarrinho = false;
 let lendo = false; // a janela foi aberta pela câmera, e não por um botão do carrinho
 let nomeConsultado = "";
-let consultado = null; // o que o Open Food Facts respondeu
+let consultado = null; // o que o catálogo respondeu
 let tipo = null; // o item escolhido para um produto nunca comprado
 let camera = null;
 let codigo = null; // o que espera uma escolha
@@ -102,6 +102,12 @@ function receber(texto) {
   }
 }
 
+async function consultarNome(endereco) {
+  const resposta = await fetch(endereco, { signal: AbortSignal.timeout(ESPERA) });
+  if (resposta.redirected || !resposta.ok) throw new Error();
+  return (await resposta.json()).produto;
+}
+
 // Sem código, só escolhe na lista o que vai para o carrinho.
 export async function escolher(novo, { carrinho = paraCarrinho } = {}) {
   codigo = novo;
@@ -120,37 +126,40 @@ export async function escolher(novo, { carrinho = paraCarrinho } = {}) {
   $("escolha-codigo").textContent = `Código ${novo}`;
   $("escolha-nome").textContent = "Consultando o nome do produto…";
   $("escolha-fonte").hidden = true;
+  $("escolha-si5").hidden = true;
   mostrarFoto(document.querySelector("#escolha-produto .ilustra"), [novo]);
   mostrarLinhas();
   abrirJanela("escolha", novo ? "Qual é este produto?" : "Adicionar sem código");
   if (!novo) return;
-  baixarFoto(novo); // aparece quando chegar
+  const foto = baixarFoto(novo); // aparece quando chegar
 
   let achadas = [];
-  let nome = "Produto não encontrado no banco aberto. Escolha na lista.";
-  let fonte = false;
+  let nome = "Produto não encontrado nos catálogos. Escolha na lista.";
+  let produto = null;
+  let fonte = "escolha-fonte";
   try {
-    const resposta = await fetch(`/codigos/${novo}`, {
-      signal: AbortSignal.timeout(ESPERA),
-    });
-    if (resposta.redirected || !resposta.ok) throw new Error();
-    const { produto } = await resposta.json();
-    if (produto) {
-      const partes = [produto.nome, produto.marca, produto.tamanho].filter(Boolean);
-      nome = partes.join(" · ") || "Produto sem nome no banco aberto.";
-      if (codigo === novo) {
-        nomeConsultado = partes.join(" ");
-        consultado = produto;
-      }
-      achadas = sugerir(listarLinhas(pagina.itens()), produto);
-      fonte = true;
-    }
+    produto = await consultarNome(`/codigos/${novo}`);
   } catch {
     nome = "Não deu para consultar o nome agora. Escolha na lista.";
   }
+  if (!produto && codigo === novo) {
+    // O nome do SI5 vem na mesma consulta da foto, que já está a caminho.
+    fonte = "escolha-si5";
+    await Promise.race([foto, new Promise((seguir) => setTimeout(seguir, ESPERA))]);
+    produto = await consultarNome(`/fichas/${novo}`).catch(() => null);
+  }
+  if (produto) {
+    const partes = [produto.nome, produto.marca, produto.tamanho].filter(Boolean);
+    nome = partes.join(" · ") || "Produto sem nome no banco aberto.";
+    if (codigo === novo) {
+      nomeConsultado = partes.join(" ");
+      consultado = produto;
+    }
+    achadas = sugerir(listarLinhas(pagina.itens()), produto);
+  }
   if (codigo !== novo) return; // fechou ou leu outro enquanto esperava
   $("escolha-nome").textContent = nome;
-  $("escolha-fonte").hidden = !fonte;
+  if (produto) $(fonte).hidden = false;
   sugestoes = achadas;
   mostrarLinhas();
 }

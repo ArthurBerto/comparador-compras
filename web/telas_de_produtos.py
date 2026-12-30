@@ -53,6 +53,8 @@ def mostrar_produtos(request: Request, busca: str = "", salvos: int = 0, ver: st
                 "unidade_base": p.unidade_base,
                 "fator": numero(p.fator),
                 "confira": p.confira,
+                "catalogo": p.catalogo,
+                "sem_ficha": p.sem_ficha,
             }
             for p in listar_pendentes(sessao)
             if termo in normalizar(p.descricao)
@@ -87,8 +89,12 @@ def salvar_produtos(
     ]
     with abrir_sessao() as sessao:
         # Enviar o mesmo formulário duas vezes não repete o que já foi salvo.
-        abertos = {(p.descricao, p.unidade) for p in listar_pendentes(sessao)}
-        linhas = [li for li in linhas if (li["descricao"], li["unidade"]) in abertos]
+        abertos = {(p.descricao, p.unidade): p for p in listar_pendentes(sessao)}
+        linhas = [
+            linha | {"catalogo": aberto.catalogo}
+            for linha in linhas
+            if (aberto := abertos.get((linha["descricao"], linha["unidade"])))
+        ]
         try:
             escolhas = [
                 validar(linha)

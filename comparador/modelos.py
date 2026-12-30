@@ -15,7 +15,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Versão da última migração. O app a compara com a do banco para avisar quando
 # falta rodar o workflow Migrar banco.
-VERSAO_DO_BANCO = "0007"
+VERSAO_DO_BANCO = "0008"
 
 
 class Base(DeclarativeBase):
@@ -184,7 +184,10 @@ class CodigoDeBarras(Base):
 
 
 class FotoDoProduto(Base):
-    """A foto da embalagem. Fica no banco para cada código gastar uma consulta só."""
+    """O que o catálogo sabe da embalagem: a foto, o nome, a marca e a categoria.
+
+    Fica no banco para cada código gastar uma consulta só.
+    """
 
     __tablename__ = "fotos_dos_produtos"
     __table_args__ = (
@@ -194,3 +197,8 @@ class FotoDoProduto(Base):
     codigo: Mapped[str] = mapped_column(primary_key=True)
     imagem: Mapped[bytes | None]  # WebP; vazio quando o catálogo não tem a foto
     buscada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # None: ainda não perguntado, nas fotos guardadas antes destas colunas.
+    # "": o catálogo não informa.
+    nome: Mapped[str | None]
+    marca: Mapped[str | None]
+    categoria: Mapped[str | None]
