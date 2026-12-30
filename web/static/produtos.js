@@ -26,6 +26,14 @@ for (const escolha of document.querySelectorAll("[name=categoria]")) {
   });
 }
 
+// Quem corrige um palpite já conferiu o item.
+for (const caixa of document.querySelectorAll("[name=conferido]")) {
+  const linha = caixa.closest("fieldset");
+  linha.addEventListener("change", ({ target }) => {
+    if (target !== caixa) caixa.checked = true;
+  });
+}
+
 // Catálogo: texto e categoria valem juntos.
 const filtro = document.getElementById("filtro");
 const botoes = [...document.querySelectorAll(".filtros button")];

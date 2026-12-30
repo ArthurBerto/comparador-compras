@@ -6,8 +6,9 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from sqlalchemy import delete, func, select, union, update
-from sqlalchemy.orm import Session, contains_eager
+from sqlalchemy.orm import Session, contains_eager, joinedload
 
+from comparador.abreviacoes import ABREVIACOES
 from comparador.formato import normalizar
 from comparador.modelos import Apelido, Categoria, CodigoDeBarras, Item, Produto
 
@@ -53,6 +54,8 @@ class Escolha:
     unidade_base: str
     fator: Decimal
     marca: str | None = None
+    # O tipo é um palpite: só é salvo depois que a pessoa confere.
+    confira: bool = False
 
 
 def sugerir(descricao: str, unidade: str, marcas: Iterable[str] = ()) -> Escolha:
@@ -112,6 +115,42 @@ def _cortada(trecho: list[str], partes: list[str]) -> bool:
     )
 
 
+def achar_tipo(nome: str, tipos: Iterable[Produto]) -> Produto | None:
+    """O tipo cujas palavras estão todas no nome: "LTE UHT INT" é Leite integral.
+
+    A primeira palavra precisa ser a mesma, porque é ela que diz o que é o produto:
+    "FARINHA ARROZ" não é Arroz. Se dois tipos servem igualmente, nenhum é sugerido.
+    """
+    lidas = normalizar(nome).split()
+    achados: dict[int, list[Produto]] = {}
+    for tipo in tipos:
+        partes = _palavras(tipo.nome_padrao)
+        if (
+            lidas
+            and partes
+            and _mesma_palavra(lidas[0], partes[0])
+            and all(any(_mesma_palavra(li, parte) for li in lidas) for parte in partes)
+        ):
+            achados.setdefault(len(partes), []).append(tipo)
+    # "Leite integral" vale mais do que "Leite".
+    melhores = achados[max(achados)] if achados else []
+    return melhores[0] if len(melhores) == 1 else None
+
+
+def _palavras(texto: str) -> list[str]:
+    """Sem as de ligação, como "de"."""
+    palavras = normalizar(texto).split()
+    return [palavra for palavra in palavras if len(palavra) > 2] or palavras
+
+
+def _mesma_palavra(lida: str, inteira: str) -> bool:
+    """Aceita abreviação, plural e palavra cortada: "LTE", "OVOS" e "DETERG"."""
+    if len(lida) >= 4 and inteira.startswith(lida):
+        return True
+    significados = normalizar(ABREVIACOES.get(lida, lida)).split()
+    return inteira.removesuffix("s") in {s.removesuffix("s") for s in significados}
+
+
 def buscar_produto(sessao: Session, nome: str) -> Produto | None:
     """Ignora maiúsculas, para não criar "Arroz" e "arroz"."""
     return sessao.scalar(
@@ -138,10 +177,10 @@ def listar_pendentes(sessao: Session) -> list[Escolha]:
     for apelido in listar_apelidos(sessao):
         antiga = sugerir(apelido.descricao_original, apelido.unidade, marcas)
         conhecidos[normalizar(antiga.produto)] = apelido.produto
+    tipos = list(dict.fromkeys(conhecidos.values()))
     # O nome igual ao de um produto vale mais do que a descrição parecida.
-    conhecidos |= {
-        normalizar(produto.nome_padrao): produto for produto in conhecidos.values()
-    }
+    conhecidos |= {normalizar(tipo.nome_padrao): tipo for tipo in tipos}
+    exatos = _listar_exatos(sessao)
 
     consulta = (
         select(Item.descricao_original, Item.unidade)
@@ -153,14 +192,51 @@ def listar_pendentes(sessao: Session) -> list[Escolha]:
     for descricao, unidade in sessao.execute(consulta):
         escolha = sugerir(descricao, unidade, marcas)
         produto = conhecidos.get(normalizar(escolha.produto))
-        if produto and produto.unidade_base == escolha.unidade_base:
+        if produto is None or produto.unidade_base != escolha.unidade_base:
+            servem = [t for t in tipos if t.unidade_base == escolha.unidade_base]
+            produto = achar_tipo(escolha.produto, servem) or _achar_pelo_codigo(
+                escolha, exatos
+            )
+            escolha = replace(escolha, confira=produto is not None)
+        if produto:
             escolha = replace(
                 escolha,
                 produto=produto.nome_padrao,
                 categoria=produto.categoria.nome,
             )
         pendentes.append(escolha)
-    return pendentes
+    # Primeiro os que já têm tipo: basta conferir.
+    return sorted(pendentes, key=lambda escolha: escolha.categoria is None)
+
+
+def _listar_exatos(sessao: Session) -> dict[tuple, list[Produto]]:
+    """Os tipos dos códigos lidos antes da compra, por marca, tamanho e medida."""
+    consulta = (
+        select(CodigoDeBarras.marca, CodigoDeBarras.tamanho, Produto)
+        .join(Produto, Produto.id == CodigoDeBarras.produto_id)
+        .options(joinedload(Produto.categoria))
+    )
+    exatos: dict[tuple, list[Produto]] = {}
+    for marca, tamanho, tipo in sessao.execute(consulta):
+        tipos = exatos.setdefault((normalizar(marca), tamanho, tipo.unidade_base), [])
+        if tipo not in tipos:
+            tipos.append(tipo)
+    return exatos
+
+
+def _achar_pelo_codigo(escolha: Escolha, exatos: dict) -> Produto | None:
+    """Um tipo já confirmado no mercado para a mesma marca e o mesmo tamanho."""
+    chave = (normalizar(escolha.marca or ""), escolha.fator, escolha.unidade_base)
+    lidas = normalizar(escolha.produto).split()
+    # A mesma marca faz arroz e feijão de 1 kg: alguma palavra precisa combinar.
+    achados = [
+        tipo
+        for tipo in exatos.get(chave, [])
+        if any(
+            _mesma_palavra(li, p) for li in lidas for p in _palavras(tipo.nome_padrao)
+        )
+    ]
+    return achados[0] if len(achados) == 1 else None
 
 
 def padronizar(sessao: Session, escolhas: list[Escolha]) -> None:

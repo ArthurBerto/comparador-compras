@@ -7,71 +7,10 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from comparador.abreviacoes import ABREVIACOES
 from comparador.formato import normalizar
 from comparador.modelos import Apelido, Categoria, Item, Loja, Nota, Produto
 from comparador.produtos import sugerir
-
-# Abreviações comuns nas notas. Elas só ampliam a busca: um significado a mais pode
-# trazer um resultado extra, mas nunca muda um preço.
-ABREVIACOES = {
-    "acuc": "açúcar",
-    "amac": "amaciante",
-    "arr": "arroz",
-    "bat": "batata",
-    "bco": "branco",
-    "bcos": "branco",
-    "bisc": "biscoito bolacha",
-    "bol": "bolacha biscoito",
-    "bov": "bovino",
-    "cerv": "cerveja",
-    "ch": "chocolate",
-    "choc": "chocolate",
-    "cond": "condensado condicionador",
-    "cr": "creme",
-    "crem": "creme",
-    "desc": "descartável",
-    "desin": "desinfetante",
-    "desinf": "desinfetante",
-    "desn": "desnatado",
-    "det": "detergente",
-    "ext": "extrato",
-    "far": "farinha",
-    "feij": "feijão",
-    "fgo": "frango",
-    "frgo": "frango",
-    "gde": "grande",
-    "gelat": "gelatina",
-    "hig": "higiênico",
-    "int": "integral",
-    "iog": "iogurte",
-    "lav": "lava",
-    "ling": "linguiça",
-    "lte": "leite",
-    "mac": "macarrão",
-    "mant": "manteiga",
-    "marg": "margarina",
-    "mol": "molho",
-    "mist": "mistura",
-    "muss": "mussarela muçarela",
-    "nect": "néctar",
-    "ol": "óleo",
-    "pap": "papel",
-    "pres": "presunto",
-    "pto": "preto",
-    "qjo": "queijo",
-    "queij": "queijo",
-    "ref": "refinado",
-    "refr": "refrigerante",
-    "refri": "refrigerante",
-    "refrig": "refrigerante",
-    "req": "requeijão",
-    "sab": "sabão sabonete",
-    "sabon": "sabonete",
-    "sh": "shampoo",
-    "suc": "suco",
-    "tom": "tomate",
-    "trig": "trigo",
-}
 
 
 @dataclass(frozen=True)

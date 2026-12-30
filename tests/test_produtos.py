@@ -5,12 +5,14 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
+from comparador.codigos import ligar_ao_tipo
 from comparador.modelos import Apelido, Item, Produto
 from comparador.nfce import ler_pdf
 from comparador.notas import salvar_nota
 from comparador.produtos import (
     Escolha,
     PadronizacaoInvalida,
+    achar_tipo,
     desfazer,
     editar,
     listar_apelidos,
@@ -176,6 +178,72 @@ def test_mesma_marca_com_outra_grafia_nao_se_repete(sessao):
 def test_marca_e_opcional(sessao, marca):
     padronizar(sessao, [replace(LEITE, marca=marca)])
     assert listar_marcas(sessao) == []
+
+
+# Palpites
+
+TIPOS = [
+    Produto(nome_padrao=nome)
+    for nome in (
+        "Arroz",
+        "Leite",
+        "Leite integral",
+        "Detergente",
+        "Farinha de trigo",
+        "Sabão",
+        "Sabonete",
+        "Ovo",
+        "Tomate",
+    )
+]
+
+
+@pytest.mark.parametrize(
+    ("nome", "tipo"),
+    [
+        ("Arroz fictex t1", "Arroz"),
+        ("Lte uht int", "Leite integral"),
+        ("Lte desn", "Leite"),
+        ("Deterg neutro", "Detergente"),  # cortada
+        ("Far trig", "Farinha de trigo"),
+        ("Ovos bcos", "Ovo"),
+        ("Bisc arroz", None),
+        ("Farinha arroz", None),
+        ("Molho tomate", None),
+        ("Sab fictex", None),  # sabão ou sabonete?
+        ("Trigo", None),
+        ("", None),
+    ],
+)
+def test_acha_o_tipo_pelas_palavras(nome, tipo):
+    achado = achar_tipo(nome, TIPOS)
+    assert (achado and achado.nome_padrao) == tipo
+
+
+def test_palpite_pede_conferencia_e_vem_primeiro(sessao, nota):
+    padronizar(sessao, [LEITE])
+    comprar(sessao, nota, "ALFACE", "LTE UHT INT 1L", "LTE UHT INT")
+    alface, sem_tamanho = listar_pendentes(sessao)[1:]
+    palpite = listar_pendentes(sessao)[0]
+    assert (palpite.produto, palpite.categoria) == ("Leite integral", "Bebidas")
+    assert palpite.confira
+    # Sem o tamanho, viraria "1 UN = 1 un" em um tipo medido em litros.
+    assert (alface.categoria, sem_tamanho.categoria) == (None, None)
+
+
+def test_codigo_lido_antes_da_compra_indica_o_tipo(sessao, nota):
+    padronizar(sessao, [LEITE])
+    leite = apelido(sessao, LEITE.descricao).produto_id
+    ligar_ao_tipo(sessao, "7890000000017", leite, "Fictex", Decimal("0.5"))
+    comprar(
+        sessao, nota, "LTE UHT FICTEX 500ML", "LTE UHT FICTEX 1L", "SUCO FICTEX 500ML"
+    )
+    achados = {p.descricao: (p.produto, p.confira) for p in listar_pendentes(sessao)}
+    assert achados == {
+        "LTE UHT FICTEX 500ML": ("Leite integral", True),
+        "LTE UHT FICTEX 1L": ("Lte uht", False),  # outro tamanho
+        "SUCO FICTEX 500ML": ("Suco", False),  # outra coisa da mesma marca
+    }
 
 
 # Editar

@@ -54,7 +54,7 @@ A lista é filtrada a cada letra e aceita parte do nome, sem acentos.
 
 - A busca olha o nome do produto, a categoria e as descrições das notas.
 - Abreviações comuns são reconhecidas: "leite" encontra "LTE INT". Para incluir outra,
-  edite `ABREVIACOES` em `comparador/busca.py`.
+  edite `ABREVIACOES` em `comparador/abreviacoes.py`.
 - **Tamanho estimado pela descrição** indica um item ainda sem padronizar. Confira o
   tamanho antes de confiar no preço por kg ou L.
 
@@ -124,6 +124,10 @@ A página recebida não é armazenada, e o destinatário (nome e CPF) não é li
 Na tela **Produtos**, cada descrição nova recebe uma sugestão. Confira e escolha a
 categoria; na próxima nota, o item é reconhecido sozinho. Só os itens com categoria são
 salvos, então dá para fazer aos poucos.
+
+O selo **Confira** aparece quando o tipo é um palpite, feito pelas palavras da nota ou por um
+código de barras já ligado. Marque a caixa se estiver certo ou corrija o que for preciso; sem
+isso, o item não é salvo.
 
 - **Produto:** use o mesmo nome para tudo que você quer comparar entre si, sem a marca.
 - **Marca:** opcional. Depois da primeira vez, o site a reconhece nas próximas descrições.

@@ -417,3 +417,17 @@ Ela ocupa mais altura; por isso só os três mais baratos, e o do código lido, 
 um código, o preço de hoje vem antes da lista.
 **Custo:** o preço de uma compra antiga pode aparecer como o mais barato; a data ao lado mostra
 isso.
+
+## 58. Tipo sugerido pelas palavras, salvo só depois de conferido
+
+Antes, o tipo só era reconhecido se o resto da descrição fosse igual ao de uma já padronizada.
+Agora bastam as palavras do tipo, com abreviações, plurais e palavras cortadas. A primeira palavra
+precisa ser a mesma, porque é ela que diz o que é o produto: "BISC ARROZ" e "FARINHA ARROZ" não
+viram Arroz. Se dois tipos servem igualmente, nenhum é sugerido. Quando as palavras não bastam,
+vale um código já ligado ao tipo com a mesma marca e o mesmo tamanho.
+
+O palpite vem com a categoria preenchida, e antes isso bastava para salvar. Por isso ele traz uma
+caixa: sem marcá-la, o item continua pendente. Um tipo errado salvo sozinho distorceria a
+comparação sem aviso.
+**Custo:** um toque a mais por palpite. Uma nota que não traz o tamanho não recebe sugestão se o
+tipo é medido em kg ou L.

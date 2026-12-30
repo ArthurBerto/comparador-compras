@@ -52,6 +52,7 @@ def mostrar_produtos(request: Request, busca: str = "", salvos: int = 0, ver: st
                 "categoria": p.categoria or "",
                 "unidade_base": p.unidade_base,
                 "fator": numero(p.fator),
+                "confira": p.confira,
             }
             for p in listar_pendentes(sessao)
             if termo in normalizar(p.descricao)
@@ -69,21 +70,36 @@ def salvar_produtos(
     categoria: Annotated[list[str], Form()],
     unidade_base: Annotated[list[str], Form()],
     fator: Annotated[list[str], Form()],
+    confira: Annotated[list[str] | None, Form()] = None,
+    conferido: Annotated[list[str] | None, Form()] = None,
 ):
+    """`confira` traz a posição das linhas com palpite; `conferido`, a das marcadas."""
     colunas = (descricao, unidade, produto, marca, categoria, unidade_base, fator)
     if len({len(coluna) for coluna in colunas}) != 1:
         raise HTTPException(400)
     linhas = [
-        dict(zip(CAMPOS, linha, strict=True)) for linha in zip(*colunas, strict=True)
+        dict(zip(CAMPOS, linha, strict=True))
+        | {
+            "confira": str(posicao) in (confira or []),
+            "conferido": str(posicao) in (conferido or []),
+        }
+        for posicao, linha in enumerate(zip(*colunas, strict=True))
     ]
     with abrir_sessao() as sessao:
         # Enviar o mesmo formulário duas vezes não repete o que já foi salvo.
         abertos = {(p.descricao, p.unidade) for p in listar_pendentes(sessao)}
         linhas = [li for li in linhas if (li["descricao"], li["unidade"]) in abertos]
         try:
-            escolhas = [validar(linha) for linha in linhas if linha["categoria"]]
+            escolhas = [
+                validar(linha)
+                for linha in linhas
+                # Um palpite que ninguém conferiu nunca é salvo.
+                if linha["categoria"] and (linha["conferido"] or not linha["confira"])
+            ]
             if not escolhas and linhas:
-                raise PadronizacaoInvalida("Escolha a categoria de pelo menos um item.")
+                raise PadronizacaoInvalida(
+                    "Marque um item conferido ou escolha a categoria de um."
+                )
             padronizar(sessao, escolhas)
         except PadronizacaoInvalida as erro:
             return pagina(request, sessao, linhas, erro=str(erro))
@@ -161,7 +177,8 @@ def validar(linha: dict) -> Escolha:
         raise PadronizacaoInvalida(f"{nome}: {erro}") from None
     if not 0 < fator < MAIOR_FATOR:
         raise PadronizacaoInvalida(f"{nome}: informe quanto cada unidade contém.")
-    return Escolha(**linha | {"fator": fator})
+    campos = {campo: linha[campo] for campo in CAMPOS}
+    return Escolha(**campos | {"fator": fator})
 
 
 def pagina(
