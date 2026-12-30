@@ -35,7 +35,7 @@ commit, porque uma tag pode ser alterada pelo autor.
 A consulta pelo QR Code pode exigir captcha, que não será contornado. O HTML
 salvo pelo usuário não depende disso, então é implementado primeiro.
 
-## 7. Migrações com Alembic, aplicadas manualmente
+## 7. Migrações com Alembic, aplicadas manualmente (alterada pela decisão 60)
 
 A estrutura do banco é versionada junto com o código. A migração roda pelo
 workflow **Migrar banco**, e não ao abrir o app nem a cada merge, para que alterar
@@ -100,8 +100,8 @@ O usuário sempre confere antes de salvar.
 
 ## 18. O app confere a versão do banco
 
-O deploy é automático e a migração é manual, então o código pode chegar antes. O
-app compara as versões e avisa, em vez de falhar no meio do uso.
+O deploy não espera a migração, então o código pode chegar antes. O app compara as
+versões e avisa, em vez de falhar no meio do uso.
 
 ## 19. Efeitos calculados pela média dos dois meses
 
@@ -446,3 +446,16 @@ em que o nome vinha sempre do Open Food Facts.
 **Custo:** as fotos guardadas antes desta mudança gastam mais uma consulta, feita só quando o item
 ainda não foi padronizado. As categorias do SI5 são muitas e livres: as que não são reconhecidas
 ficam para a pessoa escolher.
+
+## 60. Migração automática depois do merge
+
+Rodar o workflow à mão a cada migração virou um passo fácil de esquecer, e até lá o site ficava
+com telas fora do ar. Agora o CI chama o **Migrar banco** a cada merge na `main`, só se os testes
+passarem no mesmo código. Quando não há migração pendente, o Alembic não altera nada. Rodar sempre,
+e não só quando a pasta `migrations/` muda, também recupera uma migração que tenha falhado antes.
+
+As migrações pendentes rodam em uma única transação: se uma falhar, o banco fica como estava. O
+workflow manual continua existindo para a primeira instalação e para tentar de novo.
+**Custo:** o ato consciente passa a ser o merge. Um Pull Request com migração que apague ou
+transforme dados precisa dizer isso com destaque na descrição. O site ainda pode ficar cerca de
+2 minutos à frente do banco.

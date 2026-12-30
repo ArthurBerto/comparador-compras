@@ -187,7 +187,7 @@ Para ligar as fotos:
 
 1. Crie a conta e a chave em [global.si5.com.br/conta](https://global.si5.com.br/conta).
 2. No Vercel, em *Settings > Environment Variables*, crie `CHAVE_DO_SI5` com a chave.
-3. Rode **Actions > Migrar banco** no GitHub e publique o site de novo no Vercel.
+3. Publique o site de novo no Vercel.
 
 Itens pesados na loja, como carnes e frutas, continuam na busca: a etiqueta muda a cada
 pesagem. O iPhone pode pedir a permissão da câmera mais de uma vez.
@@ -221,7 +221,9 @@ Faça isto antes de publicar o site. Nada precisa rodar no seu computador.
    Nome `DATABASE_URL`, valor igual ao endereço, sem aspas.
 3. Abra **Actions > Migrar banco > Run workflow** para criar as tabelas.
 
-Repita o passo 3 sempre que um Pull Request trouxer uma migração nova.
+O passo 3 é só para a primeira vez. Depois, cada merge na `main` aplica sozinho as migrações
+novas, cerca de 2 minutos depois, se os testes passarem. Se a migração falhar, nada muda no
+banco e o CI aparece com erro em **Actions**. Para tentar de novo, repita o passo 3.
 
 ## Publicar o site no Vercel
 

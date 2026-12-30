@@ -14,7 +14,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Versão da última migração. O app a compara com a do banco para avisar quando
-# falta rodar o workflow Migrar banco.
+# a migração ainda não rodou.
 VERSAO_DO_BANCO = "0008"
 
 

@@ -39,6 +39,14 @@ jobs:
       - run: pytest
       - run: node --test tests/*.test.mjs # regras da busca que rodam no celular
 
+  migrar:
+    name: Migrar banco
+    needs: testes # se um teste falhar, o banco real não é alterado
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/migrar.yml
+    secrets:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
   segredos:
     name: Busca por segredos
     runs-on: ubuntu-latest
