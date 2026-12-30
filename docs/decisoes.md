@@ -417,3 +417,32 @@ Ela ocupa mais altura; por isso só os três mais baratos, e o do código lido, 
 um código, o preço de hoje vem antes da lista.
 **Custo:** o preço de uma compra antiga pode aparecer como o mais barato; a data ao lado mostra
 isso.
+
+## 58. Tipo sugerido pelas palavras, salvo só depois de conferido
+
+Antes, o tipo só era reconhecido se o resto da descrição fosse igual ao de uma já padronizada.
+Agora bastam as palavras do tipo, com abreviações, plurais e palavras cortadas. A primeira palavra
+precisa ser a mesma, porque é ela que diz o que é o produto: "BISC ARROZ" e "FARINHA ARROZ" não
+viram Arroz. Se dois tipos servem igualmente, nenhum é sugerido. Quando as palavras não bastam,
+vale um código já ligado ao tipo com a mesma marca e o mesmo tamanho.
+
+O palpite vem com a categoria preenchida, e antes isso bastava para salvar. Por isso ele traz uma
+caixa: sem marcá-la, o item continua pendente. Um tipo errado salvo sozinho distorceria a
+comparação sem aviso.
+**Custo:** um toque a mais por palpite. Uma nota que não traz o tamanho não recebe sugestão se o
+tipo é medido em kg ou L.
+
+## 59. Nome, marca e categoria do SI5 guardados com a foto
+
+A consulta da foto já trazia esses dados, e eles eram descartados. Agora ficam na mesma linha do
+banco e completam, na tela Produtos, os itens com código ligado. O que está na nota vale mais; o
+catálogo só preenche o que falta, e tudo passa pela conferência da decisão 58. Se uma descrição tem
+códigos de marcas diferentes, o catálogo não é usado. O SI5 informa o peso sem dizer se é g ou ml;
+por isso o tamanho é lido do nome.
+
+O leitor de códigos usa o nome do SI5 só quando o Open Food Facts não conhece o produto. Ele
+espera a consulta da foto, que já está a caminho, em vez de gastar outra. Isso muda a decisão 55,
+em que o nome vinha sempre do Open Food Facts.
+**Custo:** as fotos guardadas antes desta mudança gastam mais uma consulta, feita só quando o item
+ainda não foi padronizado. As categorias do SI5 são muitas e livres: as que não são reconhecidas
+ficam para a pessoa escolher.

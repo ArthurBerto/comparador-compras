@@ -2,7 +2,7 @@
 
 import io
 import json
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from email.message import Message
 from urllib.error import HTTPError
 
@@ -16,7 +16,14 @@ from comparador.modelos import FotoDoProduto
 CODIGO = "7890000000017"
 FOTO = "https://cdn3.si5.com.br/img/78/90/7890000000017.webp"
 WEBP = b"RIFF\x10\x00\x00\x00WEBPVP8 foto inventada"
-ACHADO = json.dumps({"codbar": CODIGO, "imagem_url": FOTO}).encode()
+DADOS = {
+    "codbar": CODIGO,
+    "produto": "Arroz Branco Vale Fictício 2kg",
+    "marca": "VALE FICTÍCIO",
+    "categoria": "MERCEARIA",
+    "imagem_url": FOTO,
+}
+ACHADO = json.dumps(DADOS).encode()
 
 
 def erro(status):
@@ -40,9 +47,9 @@ def responder(monkeypatch):
         monkeypatch.setattr(codigos, "urlopen", abrir)
         return pedidos
 
-    fotos._consultar_endereco.cache_clear()
+    fotos._consultar_ficha.cache_clear()
     yield preparar
-    fotos._consultar_endereco.cache_clear()
+    fotos._consultar_ficha.cache_clear()
 
 
 def test_cada_foto_gasta_uma_consulta_so(cliente, responder):
@@ -51,7 +58,7 @@ def test_cada_foto_gasta_uma_consulta_so(cliente, responder):
         resposta = cliente.get(f"/fotos/{CODIGO}")
         assert (resposta.status_code, resposta.content) == (200, WEBP)
         assert resposta.headers["content-type"] == "image/webp"
-        fotos._consultar_endereco.cache_clear()  # como em outro servidor
+        fotos._consultar_ficha.cache_clear()  # como em outro servidor
     assert [p.full_url for p in pedidos] == [
         f"https://global.si5.com.br/api/produtos/{CODIGO}",
         FOTO,
@@ -85,7 +92,7 @@ def test_sem_foto_so_procura_de_novo_depois_de_um_mes(
     pedidos = responder(ficha)
     for _ in range(2):
         assert cliente.get(f"/fotos/{CODIGO}").status_code == 404
-        fotos._consultar_endereco.cache_clear()
+        fotos._consultar_ficha.cache_clear()
     assert len(pedidos) == 1
 
     antes = FotoDoProduto.buscada_em - timedelta(days=31)
@@ -127,6 +134,35 @@ def test_sem_chave_ou_com_codigo_invalido_nao_consulta(cliente, responder, monke
     monkeypatch.delenv("CHAVE_DO_SI5")
     assert cliente.get(f"/fotos/{CODIGO}").status_code == 502
     assert pedidos == []
+
+
+def test_guarda_o_nome_junto_com_a_foto(cliente, responder):
+    pedidos = responder(ACHADO)
+    ficha = f"/fichas/{CODIGO}"
+    assert cliente.get(ficha).json() == {"produto": None}
+    assert pedidos == []  # só lê o banco
+    cliente.get(f"/fotos/{CODIGO}")
+    assert cliente.get(ficha).json()["produto"] == {
+        "nome": "Arroz Branco Vale Fictício 2kg",
+        "marca": "VALE FICTÍCIO",
+        "tamanho": "",
+    }
+    assert cliente.get("/fichas/123").status_code == 422
+
+
+def test_foto_antiga_ganha_o_nome_sem_ser_baixada_de_novo(engine, cliente, responder):
+    with Session(engine) as sessao:  # como antes de o site guardar o nome
+        agora = datetime.now(UTC)
+        sessao.add(FotoDoProduto(codigo=CODIGO, imagem=WEBP, buscada_em=agora))
+        sessao.commit()
+    responder(erro(429))
+    assert cliente.get(f"/fotos/{CODIGO}").content == WEBP  # a foto continua valendo
+    pedidos = responder(ACHADO)
+    for _ in range(2):
+        assert cliente.get(f"/fotos/{CODIGO}").content == WEBP
+        fotos._consultar_ficha.cache_clear()
+    assert len(pedidos) == 1 + 1  # a que falhou e a que trouxe o nome
+    assert cliente.get(f"/fichas/{CODIGO}").json()["produto"]
 
 
 def test_visitante_nao_ve_fotos(visitante):

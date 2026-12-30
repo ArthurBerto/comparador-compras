@@ -131,10 +131,10 @@ def consultar(codigo: str) -> ProdutoConsultado | None:
         produto = json.loads(resposta).get("product") or {}
         # Os dados vêm de voluntários: qualquer campo pode faltar.
         achado = ProdutoConsultado(
-            nome=_texto(produto.get("product_name_pt"))
-            or _texto(produto.get("product_name")),
-            marca=_texto(produto.get("brands")),
-            tamanho=_texto(produto.get("quantity")),
+            nome=limpar_texto(produto.get("product_name_pt"))
+            or limpar_texto(produto.get("product_name")),
+            marca=limpar_texto(produto.get("brands")),
+            tamanho=limpar_texto(produto.get("quantity")),
         )
     except (ValueError, AttributeError):  # resposta estranha
         raise ConsultaIndisponivel from None
@@ -158,7 +158,7 @@ def baixar(endereco: str, limite: int, chave: str = "") -> bytes | None:
         raise ConsultaIndisponivel from None
 
 
-def _texto(valor: object) -> str:
+def limpar_texto(valor: object) -> str:
     if isinstance(valor, list):
         valor = ", ".join(str(parte) for parte in valor)
     return " ".join(valor.split())[:120] if isinstance(valor, str) else ""

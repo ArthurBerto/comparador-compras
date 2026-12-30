@@ -1,16 +1,19 @@
 from dataclasses import replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from sqlalchemy import func, select
 
-from comparador.modelos import Apelido, Item, Produto
+from comparador.codigos import ligar_ao_tipo, ligar_codigo
+from comparador.modelos import Apelido, FotoDoProduto, Item, Produto
 from comparador.nfce import ler_pdf
 from comparador.notas import salvar_nota
 from comparador.produtos import (
     Escolha,
     PadronizacaoInvalida,
+    achar_tipo,
     desfazer,
     editar,
     listar_apelidos,
@@ -176,6 +179,141 @@ def test_mesma_marca_com_outra_grafia_nao_se_repete(sessao):
 def test_marca_e_opcional(sessao, marca):
     padronizar(sessao, [replace(LEITE, marca=marca)])
     assert listar_marcas(sessao) == []
+
+
+# Palpites
+
+TIPOS = [
+    Produto(nome_padrao=nome)
+    for nome in (
+        "Arroz",
+        "Leite",
+        "Leite integral",
+        "Detergente",
+        "Farinha de trigo",
+        "Sabão",
+        "Sabonete",
+        "Ovo",
+        "Tomate",
+    )
+]
+
+
+@pytest.mark.parametrize(
+    ("nome", "tipo"),
+    [
+        ("Arroz fictex t1", "Arroz"),
+        ("Lte uht int", "Leite integral"),
+        ("Lte desn", "Leite"),
+        ("Deterg neutro", "Detergente"),  # cortada
+        ("Far trig", "Farinha de trigo"),
+        ("Ovos bcos", "Ovo"),
+        ("Bisc arroz", None),
+        ("Farinha arroz", None),
+        ("Molho tomate", None),
+        ("Sab fictex", None),  # sabão ou sabonete?
+        ("Trigo", None),
+        ("", None),
+    ],
+)
+def test_acha_o_tipo_pelas_palavras(nome, tipo):
+    achado = achar_tipo(nome, TIPOS)
+    assert (achado and achado.nome_padrao) == tipo
+
+
+def test_palpite_pede_conferencia_e_vem_primeiro(sessao, nota):
+    padronizar(sessao, [LEITE])
+    comprar(sessao, nota, "ALFACE", "LTE UHT INT 1L", "LTE UHT INT")
+    alface, sem_tamanho = listar_pendentes(sessao)[1:]
+    palpite = listar_pendentes(sessao)[0]
+    assert (palpite.produto, palpite.categoria) == ("Leite integral", "Bebidas")
+    assert palpite.confira
+    # Sem o tamanho, viraria "1 UN = 1 un" em um tipo medido em litros.
+    assert (alface.categoria, sem_tamanho.categoria) == (None, None)
+
+
+def test_codigo_lido_antes_da_compra_indica_o_tipo(sessao, nota):
+    padronizar(sessao, [LEITE])
+    leite = apelido(sessao, LEITE.descricao).produto_id
+    ligar_ao_tipo(sessao, "7890000000017", leite, "Fictex", Decimal("0.5"))
+    comprar(
+        sessao, nota, "LTE UHT FICTEX 500ML", "LTE UHT FICTEX 1L", "SUCO FICTEX 500ML"
+    )
+    achados = {p.descricao: (p.produto, p.confira) for p in listar_pendentes(sessao)}
+    assert achados == {
+        "LTE UHT FICTEX 500ML": ("Leite integral", True),
+        "LTE UHT FICTEX 1L": ("Lte uht", False),  # outro tamanho
+        "SUCO FICTEX 500ML": ("Suco", False),  # outra coisa da mesma marca
+    }
+
+
+CODIGO = "7890000000017"
+
+
+def ligar_com_ficha(sessao, descricao, nome, marca="FICTEX", categoria="MERCEARIA"):
+    ligar_codigo(sessao, CODIGO, descricao, "UN")
+    sessao.add(
+        FotoDoProduto(
+            codigo=CODIGO,
+            buscada_em=datetime.now(UTC),
+            nome=nome,
+            marca=marca,
+            categoria=categoria,
+        )
+    )
+    sessao.commit()
+
+
+def test_catalogo_completa_o_que_a_nota_nao_diz(sessao, nota):
+    padronizar(sessao, [LEITE])
+    comprar(sessao, nota, "LV INT FICT")
+    ligar_com_ficha(sessao, "LV INT FICT", "Leite Integral Fictex 1L")
+    (p,) = listar_pendentes(sessao)
+    assert (p.produto, p.marca, p.categoria) == ("Leite integral", "Fictex", "Bebidas")
+    assert (p.fator, p.unidade_base) == (1, "L")
+    assert p.confira
+    assert p.catalogo == "Leite Integral Fictex 1L"
+
+
+def test_catalogo_sugere_um_tipo_novo(sessao, nota):
+    comprar(sessao, nota, "MAC FICT 500G")
+    ligar_com_ficha(sessao, "MAC FICT 500G", "Macarrão Fictex 1kg")
+    (p,) = listar_pendentes(sessao)
+    assert (p.produto, p.marca, p.categoria) == ("Macarrão", "Fictex", "Mercearia")
+    assert p.fator == Decimal("0.5")  # o tamanho da nota vale mais
+    assert p.confira
+
+
+def test_catalogo_respeita_tipo_contado_em_unidades(sessao, nota):
+    sabonete = Escolha("X", "UN", "Sabonete", "Higiene", "un", Decimal(1))
+    padronizar(sessao, [sabonete])
+    comprar(sessao, nota, "SABONETE")
+    ligar_com_ficha(sessao, "SABONETE", "Sabonete Fictex 90g", categoria="Higiene")
+    (p,) = listar_pendentes(sessao)
+    assert (p.produto, p.unidade_base, p.fator) == ("Sabonete", "un", 1)
+
+
+def test_categoria_desconhecida_fica_para_a_pessoa(sessao, nota):
+    comprar(sessao, nota, "PILHA")
+    ligar_com_ficha(sessao, "PILHA", "Pilha Fictex", marca="", categoria="ELETRO")
+    (p,) = listar_pendentes(sessao)
+    assert (p.produto, p.categoria, p.confira) == ("Pilha fictex", None, False)
+
+
+def test_codigo_sem_ficha_e_marcas_diferentes_nao_completam(sessao, nota):
+    comprar(sessao, nota, "ARROZ 1KG")
+    ligar_codigo(sessao, CODIGO, "ARROZ 1KG", "UN")
+    (p,) = listar_pendentes(sessao)
+    assert (p.sem_ficha, p.catalogo) == ((CODIGO,), "")
+
+    ligar_com_ficha(sessao, "ARROZ 1KG", "Arroz Fictex")
+    ligar_codigo(sessao, "40170725", "ARROZ 1KG", "UN")
+    agora = datetime.now(UTC)
+    outra = {"nome": "Arroz Vale", "marca": "Vale", "categoria": "MERCEARIA"}
+    sessao.add(FotoDoProduto(codigo="40170725", buscada_em=agora, **outra))
+    sessao.commit()
+    (p,) = listar_pendentes(sessao)
+    assert (p.marca, p.catalogo) == (None, "")
 
 
 # Editar

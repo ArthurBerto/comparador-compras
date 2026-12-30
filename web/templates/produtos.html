@@ -38,18 +38,29 @@
 <h2>{{ total }} sem padronizar</h2>
 <p class="suave">Use o mesmo produto para tudo que você quer comparar entre si, e deixe a marca
   separada. Só os itens com
-  categoria são salvos{% if total > pendentes | length %}; os outros
+  categoria são salvos. Nos que têm o selo <strong>Confira</strong>, o tipo é um palpite: marque
+  a caixa se estiver certo{% if total > pendentes | length %}; os outros
   {{ total - pendentes | length }} aparecem depois destes{% endif %}.</p>
+<p id="ha-fichas" class="cartao" role="status" hidden>O catálogo trouxe novas sugestões.
+  <a href="/produtos?ver=pendentes">Mostrar</a></p>
 <form method="post" action="/produtos" class="revisao">
   {% for p in pendentes %}
-  <fieldset class="cartao linha-produto">
-    <legend>{{ desenhos.ilustra(p.categoria) }}{{ p.descricao }}</legend>
+  <fieldset class="cartao linha-produto"{% if p.sem_ficha %} data-sem-ficha="{{ p.sem_ficha | join(' ') }}"{% endif %}>
+    <legend>{{ desenhos.ilustra(p.categoria) }}{{ p.descricao }}{% if p.confira %} <span class="selo roxo">Confira</span>{% endif %}</legend>
+    {% if p.catalogo %}<p class="suave do-catalogo">No SI5 Global: {{ p.catalogo }}</p>{% endif %}
     <input type="hidden" name="descricao" value="{{ p.descricao }}">
     <input type="hidden" name="unidade" value="{{ p.unidade }}">
+    {% if p.confira %}<input type="hidden" name="confira" value="{{ loop.index0 }}">{% endif %}
     {{ campos.do_produto(p, categorias, medidas) }}
+    {% if p.confira %}
+    <label class="conferido">
+      <input type="checkbox" name="conferido" value="{{ loop.index0 }}" {% if p.conferido %}checked{% endif %}>
+      Conferi: salvar como está acima
+    </label>
+    {% endif %}
   </fieldset>
   {% endfor %}
-  <button type="submit" class="fixo">Salvar itens com categoria</button>
+  <button type="submit" class="fixo">Salvar itens prontos</button>
 </form>
 {{ campos.listas(produtos, marcas) }}
 {% else %}

@@ -76,10 +76,22 @@ def test_reenviar_o_formulario_nao_da_erro(cliente, sessao):
     assert not sessao.scalar(select(Produto).where(Produto.nome_padrao == "Outro"))
 
 
+def test_palpite_so_e_salvo_depois_de_conferido(cliente, sessao):
+    popular(sessao)
+    dados = linha(confira="0")
+    resposta = cliente.post("/produtos", data=dados)
+    assert resposta.status_code == 422
+    assert 'name="conferido"' in resposta.text  # a caixa continua na tela
+    assert not sessao.scalar(select(Produto).where(Produto.nome_padrao == "Sabão"))
+
+    resposta = cliente.post("/produtos", data=dados | {"conferido": "0"})
+    assert resposta.headers["location"] == "/produtos?salvos=1"
+
+
 @pytest.mark.parametrize(
     ("trocas", "aviso"),
     [
-        ({"categoria": ""}, "Escolha a categoria"),
+        ({"categoria": ""}, "Marque um item conferido"),
         ({"categoria": "Inventada"}, "escolha a categoria e a medida"),
         ({"unidade_base": "m"}, "escolha a categoria e a medida"),
         ({"produto": "  "}, "informe o produto"),

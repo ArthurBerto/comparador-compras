@@ -6,10 +6,18 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from sqlalchemy import delete, func, select, union, update
-from sqlalchemy.orm import Session, contains_eager
+from sqlalchemy.orm import Session, contains_eager, joinedload
 
+from comparador.abreviacoes import ABREVIACOES
 from comparador.formato import normalizar
-from comparador.modelos import Apelido, Categoria, CodigoDeBarras, Item, Produto
+from comparador.modelos import (
+    Apelido,
+    Categoria,
+    CodigoDeBarras,
+    FotoDoProduto,
+    Item,
+    Produto,
+)
 
 CATEGORIAS = [
     "Bebidas",
@@ -38,6 +46,19 @@ MEDIDAS = {
 }
 
 
+# Palavras das categorias do catálogo que dizem qual é a do site.
+PISTAS_DA_CATEGORIA = {
+    "Bebidas": ("bebida", "cerveja", "refrigerante", "suco", "vinho"),
+    "Carnes": ("acougue", "carne", "frango"),
+    "Frios e laticínios": ("frio", "laticinio", "leite", "queijo"),
+    "Higiene": ("cosmetico", "higiene", "perfumaria"),
+    "Hortifrúti": ("hortifruti",),
+    "Limpeza": ("limpeza",),
+    "Mercearia": ("alimento", "mercearia", "tempero"),
+    "Padaria": ("padaria", "panificacao"),
+}
+
+
 class PadronizacaoInvalida(ValueError):
     """Alguma escolha não pôde ser salva. A mensagem é mostrada ao usuário."""
 
@@ -53,6 +74,11 @@ class Escolha:
     unidade_base: str
     fator: Decimal
     marca: str | None = None
+    # O tipo é um palpite: só é salvo depois que a pessoa confere.
+    confira: bool = False
+    # O nome do produto no catálogo e os códigos ainda sem ele, para mostrar na tela.
+    catalogo: str = ""
+    sem_ficha: tuple[str, ...] = ()
 
 
 def sugerir(descricao: str, unidade: str, marcas: Iterable[str] = ()) -> Escolha:
@@ -112,6 +138,42 @@ def _cortada(trecho: list[str], partes: list[str]) -> bool:
     )
 
 
+def achar_tipo(nome: str, tipos: Iterable[Produto]) -> Produto | None:
+    """O tipo cujas palavras estão todas no nome: "LTE UHT INT" é Leite integral.
+
+    A primeira palavra precisa ser a mesma, porque é ela que diz o que é o produto:
+    "FARINHA ARROZ" não é Arroz. Se dois tipos servem igualmente, nenhum é sugerido.
+    """
+    lidas = normalizar(nome).split()
+    achados: dict[int, list[Produto]] = {}
+    for tipo in tipos:
+        partes = _palavras(tipo.nome_padrao)
+        if (
+            lidas
+            and partes
+            and _mesma_palavra(lidas[0], partes[0])
+            and all(any(_mesma_palavra(li, parte) for li in lidas) for parte in partes)
+        ):
+            achados.setdefault(len(partes), []).append(tipo)
+    # "Leite integral" vale mais do que "Leite".
+    melhores = achados[max(achados)] if achados else []
+    return melhores[0] if len(melhores) == 1 else None
+
+
+def _palavras(texto: str) -> list[str]:
+    """Sem as de ligação, como "de"."""
+    palavras = normalizar(texto).split()
+    return [palavra for palavra in palavras if len(palavra) > 2] or palavras
+
+
+def _mesma_palavra(lida: str, inteira: str) -> bool:
+    """Aceita abreviação, plural e palavra cortada: "LTE", "OVOS" e "DETERG"."""
+    if len(lida) >= 4 and inteira.startswith(lida):
+        return True
+    significados = normalizar(ABREVIACOES.get(lida, lida)).split()
+    return inteira.removesuffix("s") in {s.removesuffix("s") for s in significados}
+
+
 def buscar_produto(sessao: Session, nome: str) -> Produto | None:
     """Ignora maiúsculas, para não criar "Arroz" e "arroz"."""
     return sessao.scalar(
@@ -138,10 +200,29 @@ def listar_pendentes(sessao: Session) -> list[Escolha]:
     for apelido in listar_apelidos(sessao):
         antiga = sugerir(apelido.descricao_original, apelido.unidade, marcas)
         conhecidos[normalizar(antiga.produto)] = apelido.produto
+    tipos = list(dict.fromkeys(conhecidos.values()))
     # O nome igual ao de um produto vale mais do que a descrição parecida.
-    conhecidos |= {
-        normalizar(produto.nome_padrao): produto for produto in conhecidos.values()
-    }
+    conhecidos |= {normalizar(tipo.nome_padrao): tipo for tipo in tipos}
+    exatos = _listar_exatos(sessao)
+    fichas = _listar_fichas(sessao)
+
+    def com_tipo(escolha: Escolha, *outros_nomes: str) -> Escolha | None:
+        """A escolha com um tipo que já existe, na mesma medida, ou None."""
+        tipo = conhecidos.get(normalizar(escolha.produto))
+        confira = escolha.confira
+        if tipo is None or tipo.unidade_base != escolha.unidade_base:
+            servem = [t for t in tipos if t.unidade_base == escolha.unidade_base]
+            nomes = (escolha.produto, *outros_nomes)
+            achados = (achar_tipo(nome, servem) for nome in nomes)
+            tipo = next(filter(None, achados), None)
+            tipo = tipo or _achar_pelo_codigo(escolha, exatos)
+            confira = True
+        return tipo and replace(
+            escolha,
+            produto=tipo.nome_padrao,
+            categoria=tipo.categoria.nome,
+            confira=confira,
+        )
 
     consulta = (
         select(Item.descricao_original, Item.unidade)
@@ -151,16 +232,129 @@ def listar_pendentes(sessao: Session) -> list[Escolha]:
     )
     pendentes = []
     for descricao, unidade in sessao.execute(consulta):
-        escolha = sugerir(descricao, unidade, marcas)
-        produto = conhecidos.get(normalizar(escolha.produto))
-        if produto and produto.unidade_base == escolha.unidade_base:
-            escolha = replace(
-                escolha,
-                produto=produto.nome_padrao,
-                categoria=produto.categoria.nome,
+        da_linha = fichas.get((descricao, unidade), [])
+        catalogo = _ler_ficha(da_linha, unidade, marcas)
+        if catalogo is None:
+            escolha = sugerir(descricao, unidade, marcas)
+            escolha = com_tipo(escolha) or escolha
+        else:
+            da_nota = sugerir(
+                descricao, unidade, [*marcas, *filter(None, [catalogo.marca])]
             )
-        pendentes.append(escolha)
-    return pendentes
+            da_nota = replace(
+                da_nota,
+                marca=da_nota.marca or catalogo.marca,
+                catalogo=catalogo.catalogo,
+                confira=True,
+            )
+            # O tamanho do catálogo só entra se a nota não o traz e nenhum tipo é
+            # contado em unidades.
+            completa = da_nota
+            if da_nota.unidade_base == "un":
+                medida = {"unidade_base": catalogo.unidade_base}
+                completa = replace(da_nota, fator=catalogo.fator, **medida)
+            escolha = (
+                com_tipo(da_nota, catalogo.produto)
+                or com_tipo(completa, catalogo.produto)
+                # Nenhum tipo serve: sugere um novo, com o nome do catálogo.
+                or replace(
+                    completa,
+                    produto=catalogo.produto,
+                    categoria=catalogo.categoria,
+                    confira=catalogo.categoria is not None,
+                )
+            )
+        sem_ficha = tuple(ficha.codigo for ficha in da_linha if ficha.nome is None)
+        pendentes.append(replace(escolha, sem_ficha=sem_ficha))
+    # Primeiro os que já têm tipo: basta conferir.
+    return sorted(pendentes, key=lambda escolha: escolha.categoria is None)
+
+
+@dataclass(frozen=True)
+class _Ficha:
+    codigo: str
+    nome: str | None  # None: o catálogo ainda não foi consultado
+    marca: str
+    categoria: str
+
+
+def _listar_fichas(sessao: Session) -> dict[tuple[str, str], list[_Ficha]]:
+    """O que o catálogo diz dos códigos ligados a cada linha das notas."""
+    consulta = (
+        select(
+            CodigoDeBarras,
+            FotoDoProduto.nome,
+            FotoDoProduto.marca,
+            FotoDoProduto.categoria,
+        )
+        .outerjoin(FotoDoProduto, FotoDoProduto.codigo == CodigoDeBarras.codigo)
+        .where(CodigoDeBarras.descricao_original.is_not(None))
+        .order_by(CodigoDeBarras.codigo)
+    )
+    fichas: dict[tuple[str, str], list[_Ficha]] = {}
+    for ligacao, nome, marca, categoria in sessao.execute(consulta):
+        linha = (ligacao.descricao_original, ligacao.unidade)
+        fichas.setdefault(linha, []).append(
+            _Ficha(ligacao.codigo, nome, marca or "", categoria or "")
+        )
+    return fichas
+
+
+def _ler_ficha(fichas: list[_Ficha], unidade: str, marcas: list[str]) -> Escolha | None:
+    """Lê o nome do catálogo como se fosse o da nota."""
+    achadas = [ficha for ficha in fichas if ficha.nome]
+    # Uma descrição genérica pode ter códigos de marcas diferentes: não dá para saber.
+    if len({normalizar(ficha.marca) for ficha in achadas}) != 1:
+        return None
+    ficha = achadas[0]
+    usadas = {normalizar(marca): marca for marca in marcas}
+    # O catálogo escreve "NESTLE"; a grafia já usada vale mais.
+    marca = usadas.get(normalizar(ficha.marca), ficha.marca.title())
+    escolha = sugerir(ficha.nome, unidade, [marca] if normalizar(marca) else marcas)
+    return replace(
+        escolha,
+        marca=marca if normalizar(marca) else escolha.marca,
+        categoria=_achar_categoria(ficha.categoria),
+        catalogo=ficha.nome,
+    )
+
+
+def _achar_categoria(texto: str) -> str | None:
+    palavras = normalizar(texto).split()
+    for categoria, pistas in PISTAS_DA_CATEGORIA.items():
+        if any(palavra.startswith(pistas) for palavra in palavras):
+            return categoria
+    return None
+
+
+def _listar_exatos(sessao: Session) -> dict[tuple, list[Produto]]:
+    """Os tipos dos códigos lidos antes da compra, por marca, tamanho e medida."""
+    consulta = (
+        select(CodigoDeBarras.marca, CodigoDeBarras.tamanho, Produto)
+        .join(Produto, Produto.id == CodigoDeBarras.produto_id)
+        .options(joinedload(Produto.categoria))
+    )
+    exatos: dict[tuple, list[Produto]] = {}
+    for marca, tamanho, tipo in sessao.execute(consulta):
+        tipos = exatos.setdefault((normalizar(marca), tamanho, tipo.unidade_base), [])
+        if tipo not in tipos:
+            tipos.append(tipo)
+    return exatos
+
+
+def _achar_pelo_codigo(escolha: Escolha, exatos: dict) -> Produto | None:
+    """Um tipo já confirmado no mercado para a mesma marca e o mesmo tamanho."""
+    chave = (normalizar(escolha.marca or ""), escolha.fator, escolha.unidade_base)
+    lidas = normalizar(escolha.produto).split()
+    # A mesma marca faz arroz e feijão de 1 kg: alguma palavra precisa combinar.
+    achados = [
+        tipo
+        for tipo in exatos.get(chave, [])
+        if any(
+            _mesma_palavra(li, p) for li in lidas for p in _palavras(tipo.nome_padrao)
+        )
+    ]
+    return achados[0] if len(achados) == 1 else None
 
 
 def padronizar(sessao: Session, escolhas: list[Escolha]) -> None:
