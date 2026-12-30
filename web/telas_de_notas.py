@@ -17,6 +17,7 @@ from comparador.nfce import ItemLido, NotaInvalida, NotaLida, chave_valida, ler_
 from comparador.notas import (
     TIPOS_DE_LOJA,
     NotaDuplicada,
+    abater_desconto,
     conferir,
     conferir_salva,
     editar_nota,
@@ -263,6 +264,7 @@ def ler_digitada(digitada: NotaDigitada) -> tuple[NotaLida, dict]:
     total = ler_numero(digitada.valor_total) if digitada.valor_total.strip() else 0
     if not total:
         raise ValueError("Informe o total pago.")
+    total = abater_desconto(valores["itens"], valores["desconto"], total)
     # Quem digita está com o papel na mão: melhor acertar agora.
     if avisos := conferir(valores["itens"], valores["desconto"], total):
         raise ValueError(" ".join(avisos))

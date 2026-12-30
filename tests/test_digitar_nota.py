@@ -90,6 +90,31 @@ def test_explica_o_que_falta_e_nao_salva(
     assert sessao.scalars(select(Nota)).all() == []
 
 
+def test_total_antes_do_desconto_vira_o_total_pago(cliente, sessao):
+    digitar(cliente, valor_total="5,04", desconto="1,04")
+    assert sessao.scalars(select(Nota.valor_total)).one() == 4
+
+
+def test_corrigir_o_desconto_corrige_o_total_pago(cliente, sessao):
+    digitar(cliente)
+    nota = sessao.scalars(select(Nota)).one()
+    correcao = {
+        "loja_nome": "Açougue Exemplo",
+        "loja_tipo": "acougue",
+        "descricao": "PERA FICTÍCIA",
+        "quantidade": "0,504",
+        "unidade": "KG",
+        "preco_unitario": "10,00",
+        "valor_total": "5,04",
+        "desconto": "1,04",
+    }
+    for _ in range(2):  # salvar de novo não abate outra vez
+        cliente.post(f"/notas/{nota.id}", data=correcao)
+        sessao.refresh(nota)
+        assert (nota.valor_total, nota.desconto) == (4, Decimal("1.04"))
+    assert "difere do total" not in cliente.get(f"/notas/{nota.id}").text
+
+
 def test_nao_salva_duas_vezes(cliente, sessao):
     digitar(cliente)
     resposta = digitar(cliente)

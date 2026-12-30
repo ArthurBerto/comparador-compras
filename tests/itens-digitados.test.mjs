@@ -12,6 +12,7 @@ test("calcula o total do item em centavos", () => {
 test("compara a soma com o total pago", () => {
   assert.deepEqual(fechar(["0,10", "0,20"], "", "0,30"), { soma: 0.3, falta: 0 });
   assert.equal(fechar(["10,00"], "1,00", "9,00").falta, 0);
+  assert.equal(fechar(["10,00"], "1,00", "10,00").falta, 0); // total antes do desconto
   assert.equal(fechar(["10,00"], "", "12,50").falta, 2.5);
   assert.equal(fechar(["10,00"], "", "9,99").falta, -0.01);
 });

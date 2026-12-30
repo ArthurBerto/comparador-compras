@@ -53,6 +53,14 @@ def conferir(
     return avisos
 
 
+def abater_desconto(
+    itens: list[ItemLido], desconto: Decimal, valor_total: Decimal
+) -> Decimal:
+    """O total pago. No cupom, "Valor total" é a soma dos itens, antes do desconto."""
+    soma = sum(item.valor_total for item in itens)
+    return soma - desconto if valor_total == soma > desconto else valor_total
+
+
 def buscar_loja(sessao: Session, cnpj: str | None, nome: str) -> Loja | None:
     """Procura pelo CNPJ e, se um dos lados não o tiver, pelo nome."""
     if cnpj:
@@ -221,6 +229,8 @@ def editar_nota(
     """Corrige uma nota salva. A loja é corrigida em todas as notas dela."""
     nota.loja.nome, nota.loja.tipo = loja_nome, loja_tipo
     nota.desconto = desconto
+    if nota.origem == "digitada":
+        nota.valor_total = abater_desconto(itens, desconto, nota.valor_total)
     for linha, item in zip(nota.itens, itens, strict=True):
         linha.descricao_original = item.descricao.strip()
         linha.quantidade = item.quantidade
