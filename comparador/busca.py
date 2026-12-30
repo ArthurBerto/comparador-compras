@@ -12,6 +12,8 @@ from comparador.formato import normalizar
 from comparador.modelos import Apelido, Categoria, Item, Loja, Nota, Produto
 from comparador.produtos import sugerir
 
+CENTAVO = Decimal("0.01")
+
 
 @dataclass(frozen=True)
 class Compra:
@@ -24,6 +26,8 @@ class Compra:
     # Como veio na nota: é o que liga um código de barras a esta compra.
     descricao: str = ""
     unidade: str = ""
+    quantidade: Decimal = Decimal(1)  # na unidade vendida
+    total: Decimal = Decimal(0)
 
 
 @dataclass
@@ -50,6 +54,19 @@ class ItemPago:
         return " ".join(
             dict.fromkeys(normalizar(f"{texto} {' '.join(extenso)}").split())
         )
+
+
+def _preco_da_unidade(
+    quantidade: Decimal, unitario: Decimal, total: Decimal
+) -> Decimal:
+    """O preço de cada unidade vendida, sem o arredondamento do total.
+
+    Em 0,857 kg a R$ 2,99, o total de R$ 2,56 dividido pelo peso daria R$ 2,9872.
+    O total só decide quando não corresponde ao preço unitário da nota.
+    """
+    if unitario and abs(quantidade * unitario - total) <= CENTAVO:
+        return unitario
+    return total / quantidade
 
 
 def listar_precos(sessao: Session) -> list[ItemPago]:
@@ -101,12 +118,17 @@ def listar_precos(sessao: Session) -> list[ItemPago]:
             Compra(
                 data=linha.data_emissao,
                 loja=linha.loja,
-                preco=linha.valor_total / (linha.quantidade * fator),
+                preco=_preco_da_unidade(
+                    linha.quantidade, linha.preco_unitario, linha.valor_total
+                )
+                / fator,
                 pago=linha.preco_unitario,
                 embalagem=fator,
                 marca=linha.marca,
                 descricao=linha.descricao_original,
                 unidade=linha.unidade,
+                quantidade=linha.quantidade,
+                total=linha.valor_total,
             )
         )
     return list(itens.values())

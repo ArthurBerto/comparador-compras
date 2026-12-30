@@ -200,6 +200,8 @@ def resumir_item(item: ItemPago) -> dict:
                 "marca": compra.marca,
                 "descricao": compra.descricao,
                 "vendido": compra.unidade,
+                "quantidade": float(compra.quantidade),
+                "total": float(compra.total),
             }
             for compra in item.compras
         ],

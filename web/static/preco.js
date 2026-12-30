@@ -49,9 +49,22 @@ export function comparar(precoHoje, tamanho, ultimo, menor) {
   };
 }
 
-// As compras vêm da mais recente à mais antiga; no empate, fica a mais recente.
-export const menorCompra = (compras) =>
-  compras.reduce((menor, compra) => (compra.preco < menor.preco ? compra : menor));
+// As compras vêm da mais recente à mais antiga; no empate, fica a mais recente. Empata o que
+// aparece com o mesmo valor na tela, onde os preços são os de `quantidade` kg, L ou un.
+export const menorCompra = (compras, quantidade = 1) =>
+  compras.reduce((menor, compra) =>
+    centavos(compra.preco * quantidade) < centavos(menor.preco * quantidade) ? compra : menor,
+  );
+
+// Quanto se levou em uma compra: "857 g", "3 un", "5 kg" ou "2 × 5 kg". Listas guardadas no
+// aparelho antes de existir a quantidade mostram só a embalagem.
+export function levado({ quantidade = 1, embalagem, vendido }, unidade) {
+  const solto = unidade === "un" || vendido?.toUpperCase() === unidade.toUpperCase();
+  if (solto && mesmoTamanho(embalagem, 1)) return medida(quantidade, unidade);
+  const tamanho = medida(embalagem, unidade);
+  if (quantidade === 1) return tamanho;
+  return `${quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} × ${tamanho}`;
+}
 
 // As compras de cada produto exato, que é a marca com o tamanho, do mais barato ao mais caro
 // por kg, L ou un na última compra.
@@ -97,11 +110,12 @@ export function compararComExato(outra, unidade, base, precoHoje, tamanho) {
 }
 
 // Posições no gráfico, da compra mais antiga à mais recente. A distância horizontal
-// acompanha o tempo entre as compras.
-export function pontos(compras, largura, altura, margem) {
+// acompanha o tempo entre as compras. Os preços são os da tela, em centavos: uma diferença que
+// não aparece nos números não pode virar uma subida.
+export function pontos(compras, largura, altura, margem, quantidade = 1) {
   const antigas = [...compras].reverse();
   const dias = antigas.map((compra) => Date.parse(compra.data) / 86_400_000);
-  const precos = antigas.map((compra) => compra.preco);
+  const precos = antigas.map((compra) => centavos(compra.preco * quantidade));
   const escala = (valores, valor, tamanho) => {
     const minimo = Math.min(...valores);
     const intervalo = Math.max(...valores) - minimo;

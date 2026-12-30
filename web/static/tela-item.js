@@ -6,6 +6,7 @@ import {
   compararComExato,
   escolherMedidas,
   lerNumero,
+  levado,
   menorCompra,
   mesmoTamanho,
   outrosExatos,
@@ -102,7 +103,7 @@ const compraNaTela = () =>
 function mostrarCompras() {
   const [ultima] = item.compras;
   mostrarFoto(document.querySelector(".vitrine .ilustra"), codigosDaCompra(completo, compraNaTela()));
-  const menor = menorCompra(item.compras);
+  const menor = menorCompra(item.compras, medidas.principal);
   $("ultimo-preco").textContent = emDestaque(ultima.preco);
   $("ultimo-detalhe").textContent = detalhar(ultima);
   $("ultimo-onde").textContent = onde(ultima);
@@ -243,34 +244,47 @@ function mostrarVeredito() {
   );
 }
 
+// O preço que completa o principal: por kg, L ou un ou, se os tamanhos variam, o da embalagem.
+function detalharNoHistorico(compra) {
+  if (tamanhoUnico()) return precoPor(compra.preco, medidas.base, item.unidade);
+  return mesmoTamanho(compra.embalagem, medidas.base) ? "" : `${reais(compra.pago)} cada`;
+}
+
 function mostrarHistorico(menor) {
   const nome = (quantidade) =>
     quantidade === 1 ? item.unidade : medida(quantidade, item.unidade);
   $("titulo-historico").textContent = `Histórico (R$ por ${nome(medidas.principal)})`;
   $("coluna-preco").textContent = `Por ${nome(medidas.principal)}`;
-  $("coluna-detalhe").textContent = tamanhoUnico() ? `Por ${nome(medidas.base)}` : "Pago";
+  $("coluna-detalhe").textContent = tamanhoUnico() ? `Por ${nome(medidas.base)}` : "Embalagem";
+  // Com todas as compras pelo mesmo preço, nenhuma é a menor.
+  const preco = (compra) => reais(compra.preco * medidas.principal);
+  const variou = item.compras.some((compra) => preco(compra) !== preco(menor));
+  // Nos itens por peso, o preço por kg já é o principal: a coluna só o repetiria.
+  const detalhes = item.compras.map(detalharNoHistorico);
+  $("coluna-detalhe").hidden = !detalhes.some(Boolean);
   $("grafico").replaceChildren(...desenhar(menor));
   $("compras").replaceChildren(
-    ...item.compras.map((compra) => {
+    ...item.compras.map((compra, posicao) => {
       const linha = document.createElement("tr");
       linha.setAttribute("role", "row");
-      const marca = compra === menor && item.compras.length > 1 ? "▼ menor " : "";
+      const marca = compra === menor && variou ? "▼ menor " : "";
       const celulas = {
         data: dataCurta(compra.data),
         loja: compra.loja,
-        embalagem: [compra.marca, medida(compra.embalagem, item.unidade)]
+        embalagem: [compra.marca, levado(compra, item.unidade)]
           .filter(Boolean)
           .join(" · "),
-        pago: tamanhoUnico()
-          ? precoPor(compra.preco, medidas.base, item.unidade)
-          : reais(compra.pago),
-        "por-unidade": `${marca}${reais(compra.preco * medidas.principal)}`,
+        detalhe: detalhes[posicao],
+        "por-unidade": `${marca}${tamanhoUnico() ? preco(compra) : emDestaque(compra.preco)}`,
+        // Listas guardadas no aparelho antes desta coluna não têm o total.
+        "total-pago": compra.total ? reais(compra.total) : "",
       };
       for (const [classe, texto] of Object.entries(celulas)) {
         const celula = linha.insertCell();
         celula.setAttribute("role", "cell");
         celula.className = classe;
         celula.textContent = texto;
+        celula.hidden = classe === "detalhe" && $("coluna-detalhe").hidden;
       }
       linha.classList.toggle("menor", Boolean(marca));
       return linha;
@@ -291,7 +305,7 @@ function criarSvg(nome, atributos, texto = "") {
 function desenhar(menor) {
   if (item.compras.length < 2) return [];
   const [largura, altura] = [320, 130];
-  const lugares = pontos(item.compras, largura, altura, 30);
+  const lugares = pontos(item.compras, largura, altura, 30, medidas.principal);
   const svg = criarSvg("svg", {
     viewBox: `0 0 ${largura} ${altura}`,
     role: "img",

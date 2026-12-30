@@ -6,6 +6,7 @@ import {
   compararComExato,
   escolherMedidas,
   lerNumero,
+  levado,
   menorCompra,
   outrosExatos,
   pontos,
@@ -72,6 +73,30 @@ test("o gráfico aceita compras com o mesmo preço ou no mesmo dia", () => {
     [160, 65],
     [160, 65],
   ]);
+});
+
+test("uma diferença que não aparece na tela não vira subida nem menor preço", () => {
+  // R$ 2,99/kg nas duas; a divisão do total arredondado pelo peso deixa a sobra.
+  const quase = [
+    { data: "2026-12-29", preco: 2.991 },
+    { data: "2026-12-19", preco: 2.988 },
+  ];
+  assert.deepEqual(pontos(quase, 320, 130, 10).map(({ y }) => y), [65, 65]);
+  assert.equal(menorCompra(quase), quase[0]);
+  // Em um pacote de 5 kg, a mesma diferença passa de um centavo e aparece.
+  assert.equal(menorCompra(quase, 5), quase[1]);
+  assert.deepEqual(pontos(quase, 320, 130, 10, 5).map(({ y }) => y), [120, 10]);
+});
+
+test("escreve quanto se levou em cada compra", () => {
+  const banana = { embalagem: 1, vendido: "KG" };
+  assert.equal(levado({ ...banana, quantidade: 0.857 }, "kg"), "857 g");
+  assert.equal(levado({ ...banana, quantidade: 1.235 }, "kg"), "1,235 kg");
+  assert.equal(levado({ embalagem: 1, vendido: "UN", quantidade: 3 }, "un"), "3 un");
+  assert.equal(levado({ embalagem: 5, vendido: "UN", quantidade: 1 }, "kg"), "5 kg");
+  assert.equal(levado({ embalagem: 5, vendido: "UN", quantidade: 2 }, "kg"), "2 × 5 kg");
+  assert.equal(levado({ embalagem: 1, vendido: "UN", quantidade: 12 }, "L"), "12 × 1 L");
+  assert.equal(levado({ embalagem: 5, vendido: "UN" }, "kg"), "5 kg"); // lista antiga
 });
 
 test("junta por marca e tamanho, do mais barato ao mais caro", () => {
