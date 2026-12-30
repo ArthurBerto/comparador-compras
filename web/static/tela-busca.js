@@ -328,7 +328,10 @@ $("sair").addEventListener("submit", async (evento) => {
 // Aberto pelo ícone, o site fica na memória: ao voltar para ele, busca preços novos.
 const UM_MINUTO = 60_000;
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && Date.now() - atualizadoEm > UM_MINUTO) carregar();
+  if (!document.hidden && Date.now() - atualizadoEm > UM_MINUTO) {
+    carregar();
+    procurarVersao();
+  }
 });
 addEventListener("online", carregar);
 
@@ -336,7 +339,29 @@ if (location.hash === CARRINHO) navegar();
 carregar();
 
 // Sem isto, só não abre offline. O update() evita que o navegador adie a versão nova.
-navigator.serviceWorker
-  ?.register("/sw.js")
-  .then((registro) => registro.update())
-  .catch(() => {});
+function procurarVersao() {
+  navigator.serviceWorker
+    ?.register("/sw.js")
+    .then((registro) => registro.update())
+    .catch(() => {});
+}
+
+// A página abre com os arquivos do aparelho, e a versão nova chega depois. Sem recarregar, a
+// tela antiga continuaria aqui, lendo preços novos.
+let versaoNova = false;
+function trocarVersao() {
+  const ocupado =
+    document.querySelector("dialog[open]") || $("preco-hoje").value || campo.value;
+  if (versaoNova && !ocupado) location.reload();
+}
+// Na primeira visita não há versão antiga para trocar.
+if (navigator.serviceWorker?.controller) {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    versaoNova = true;
+    trocarVersao();
+  });
+  // Se havia algo digitado, espera a próxima pausa.
+  document.addEventListener("visibilitychange", trocarVersao);
+  addEventListener("hashchange", trocarVersao);
+}
+procurarVersao();

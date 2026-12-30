@@ -79,6 +79,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Corrigido
 
+- O site troca para a versão nova assim que ela chega ao aparelho. Antes, continuava na tela
+  antiga até ser fechado e aberto de novo.
+- Na nota digitada, o total passa a ser o valor pago quando o informado é o de antes do desconto,
+  também ao corrigir o desconto depois.
 - O gráfico do histórico não mostra mais subida entre compras com o mesmo preço por kg. A
   diferença vinha do arredondamento do total da nota.
 - O site avisa que falta rodar o Migrar banco, em vez de culpar a internet.

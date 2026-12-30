@@ -15,9 +15,11 @@ export function totalDoItem(quantidade, preco) {
 }
 
 // Em centavos inteiros, para a soma não acumular erro. "falta" é negativo se passou.
+// No cupom, "Valor total" é a soma antes do desconto: também bate.
 export function fechar(totais, desconto, total) {
   const soma = totais.reduce((parcial, texto) => parcial + centavos(lerNumero(texto)), 0);
-  const falta = centavos(lerNumero(total)) + centavos(lerNumero(desconto)) - soma;
+  const informado = centavos(lerNumero(total));
+  const falta = informado === soma ? 0 : informado + centavos(lerNumero(desconto)) - soma;
   return { soma: soma / 100, falta: falta / 100 };
 }
 

@@ -469,3 +469,17 @@ total, com um centavo de tolerância; se não bate, o total continua decidindo. 
 preço também comparam o valor em centavos, como aparece na tela.
 **Custo:** a tela **Meses** continua com o preço médio, que é o gasto dividido pela quantidade, e
 pode diferir em um centavo.
+
+## 62. A página recarrega quando chega uma versão nova
+
+O site abre com os arquivos do aparelho (decisão 37) e baixa a versão nova em seguida. Aberto pelo
+ícone, ele fica na memória, então a tela antiga podia durar dias, já com preços novos. Agora a
+busca recarrega quando a versão nova assume. Se há uma janela aberta ou algo digitado, espera a
+próxima troca de tela ou de aplicativo. O carrinho e o item aberto não se perdem.
+**Custo:** a tela pode piscar uma vez depois de cada atualização do site.
+
+## 63. Total pago da nota digitada
+
+No cupom, "Valor total" vem antes do desconto e "Valor a pagar", depois. Se o total informado é
+igual à soma dos itens e há desconto, o site o abate, como já fazia ao ler o resumo do portal. Vale
+ao digitar e ao corrigir. Uma nota do portal não muda, porque lá o total lido é o pago.
